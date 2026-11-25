@@ -4,6 +4,7 @@ import { DialogEngine } from "./engine.js";
 import { CanonicalEnvelope } from "./envelope.js";
 import { faultInjector, FaultConfig } from "../faults/faultInjector.js";
 import { CONFIG, SCHEMA_VERSION } from "./config.js";
+import { attachDashboard } from "../dashboard/index.js";
 
 export function createServer(dbPath: string = CONFIG.DEFAULT_DB_PATH) {
   const db = createDatabase(dbPath);
@@ -117,6 +118,9 @@ export function createServer(dbPath: string = CONFIG.DEFAULT_DB_PATH) {
     db.exec("DELETE FROM side_effects; DELETE FROM requests; DELETE FROM dialogs;");
     res.json({ status: "ok", message: "Database reset complete." });
   });
+
+  // Optional read-only dashboard & endpoints (/api/dialogs, /api/requests, /dashboard)
+  attachDashboard(app, db);
 
   return { app, engine, db };
 }

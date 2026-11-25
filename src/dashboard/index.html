@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PS-021: Dialog Correlation & Recovery Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --card-border: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-hover: #0284c7;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --info: #6366f1;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--card-border);
+      margin-bottom: 24px;
+    }
+
+    .title-group h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title-group p {
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      margin-top: 4px;
+    }
+
+    .status-group {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .poll-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      color: var(--success);
+      padding: 6px 14px;
+      border-radius: 9999px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+    }
+
+    .poll-badge.offline {
+      background: rgba(239, 68, 68, 0.1);
+      border-color: rgba(239, 68, 68, 0.2);
+      color: var(--danger);
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: currentColor;
+      box-shadow: 0 0 8px currentColor;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .metric-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .metric-card.highlight {
+      border-color: rgba(56, 189, 248, 0.4);
+      background: linear-gradient(135deg, rgba(30, 41, 59, 1), rgba(15, 23, 42, 0.9));
+    }
+
+    .metric-label {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .metric-value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #fff;
+      font-family: var(--font-mono);
+    }
+
+    .metric-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      margin-bottom: 24px;
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--card-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.4);
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-badge {
+      background: rgba(148, 163, 184, 0.15);
+      color: var(--text-muted);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+    }
+
+    .table-container {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+      text-align: left;
+    }
+
+    th {
+      background: rgba(15, 23, 42, 0.6);
+      color: var(--text-muted);
+      font-weight: 600;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--card-border);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    td {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--card-border);
+      color: var(--text-main);
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+    }
+
+    .state-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      font-family: var(--font-mono);
+    }
+
+    .state-CREATED { background: #334155; color: #94a3b8; }
+    .state-SUBMITTED { background: #78350f; color: #fcd34d; }
+    .state-ACKED { background: #1e3a8a; color: #93c5fd; }
+    .state-WORKING { background: #4c1d95; color: #c4b5fd; }
+    .state-INPUT_REQUIRED { background: #7c2d12; color: #fdba74; }
+    .state-COMPLETED { background: #064e3b; color: #6ee7b7; }
+    .state-FAILED { background: #881337; color: #fda4af; }
+    .state-CANCELLED { background: #475569; color: #cbd5e1; }
+
+    .attempt-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      font-family: var(--font-mono);
+      background: #1e293b;
+      border: 1px solid var(--card-border);
+    }
+
+    .attempt-badge.dup {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.3);
+      color: var(--warning);
+    }
+
+    .empty-state {
+      padding: 32px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+    }
+
+    .alert-banner {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: #fca5a5;
+      padding: 12px 18px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.875rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-group">
+        <h1>
+          <span>PS-021: Dialog Correlation & Recovery Dashboard</span>
+        </h1>
+        <p>Live read-only SQLite inspection &mdash; Polling every 1 second</p>
+      </div>
+      <div class="status-group">
+        <div id="connectionStatus" class="poll-badge">
+          <span class="pulse-dot"></span>
+          <span id="statusText">Polling Live (1s)</span>
+        </div>
+      </div>
+    </header>
+
+    <div id="errorBanner" class="alert-banner">
+      <strong>Connection Warning:</strong> <span id="errorMessage">Unable to reach engine API. Retrying in 1s...</span>
+    </div>
+
+    <!-- Summary Metrics Grid -->
+    <div class="metrics-grid">
+      <div class="metric-card highlight">
+        <div class="metric-label">Side Effects Count</div>
+        <div class="metric-value" id="metricSideEffects">-</div>
+        <div class="metric-sub">Atomic DB-verified side effects</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Total Dialogs</div>
+        <div class="metric-value" id="metricDialogs">-</div>
+        <div class="metric-sub">Active correlated state machines</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Total Requests</div>
+        <div class="metric-value" id="metricRequests">-</div>
+        <div class="metric-sub">Idempotency receipts logged</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Last Synced</div>
+        <div class="metric-value" id="metricLastSync" style="font-size: 1.25rem;">-</div>
+        <div class="metric-sub" id="metricSyncSub">Awaiting first response</div>
+      </div>
+    </div>
+
+    <!-- Table 1: Dialogs (dialog_id, task_id, state, seq) -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span>Dialogs Table</span>
+        </div>
+        <span class="card-badge" id="dialogsCountBadge">0 records</span>
+      </div>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>dialog_id</th>
+              <th>task_id</th>
+              <th>state</th>
+              <th>seq</th>
+              <th>origin_adapter</th>
+              <th>updated_at</th>
+            </tr>
+          </thead>
+          <tbody id="dialogsTableBody">
+            <tr>
+              <td colspan="6" class="empty-state">Loading dialogs from SQLite...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Table 2: Requests (request_id, attempts) -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span>Requests Table</span>
+        </div>
+        <span class="card-badge" id="requestsCountBadge">0 records</span>
+      </div>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>request_id</th>
+              <th>attempts</th>
+              <th>dialog_id</th>
+              <th>first_seen_at</th>
+            </tr>
+          </thead>
+          <tbody id="requestsTableBody">
+            <tr>
+              <td colspan="4" class="empty-state">Loading requests from SQLite...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Table 3: Side Effects Audit Log -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span>Side Effects Log</span>
+        </div>
+        <span class="card-badge" id="effectsCountBadge">0 records</span>
+      </div>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>effect_id</th>
+              <th>dialog_id</th>
+              <th>request_id</th>
+              <th>effect_type</th>
+              <th>created_at</th>
+            </tr>
+          </thead>
+          <tbody id="effectsTableBody">
+            <tr>
+              <td colspan="5" class="empty-state">Loading side effects from SQLite...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Determine API origin dynamically
+    const API_BASE = window.location.protocol.startsWith('http') 
+      ? window.location.origin 
+      : 'http://127.0.0.1:4200';
+
+    let isFetching = false;
+
+    async function fetchDashboardData() {
+      if (isFetching) return;
+      isFetching = true;
+
+      const errorBanner = document.getElementById('errorBanner');
+      const connStatus = document.getElementById('connectionStatus');
+      const statusText = document.getElementById('statusText');
+
+      try {
+        // Parallel fetch of endpoints
+        const [dialogsRes, requestsRes, effectsRes] = await Promise.all([
+          fetch(`${API_BASE}/api/dialogs`).catch(err => ({ ok: false, err })),
+          fetch(`${API_BASE}/api/requests`).catch(err => ({ ok: false, err })),
+          fetch(`${API_BASE}/api/side-effects`).catch(() => ({ ok: false }))
+        ]);
+
+        if (!dialogsRes.ok || !requestsRes.ok) {
+          throw new Error("Engine API endpoint unreachable");
+        }
+
+        const dialogsData = await dialogsRes.json();
+        const requestsData = await requestsRes.json();
+        const effectsData = effectsRes.ok ? await effectsRes.json() : null;
+
+        // Parse dialogs list
+        const dialogs = Array.isArray(dialogsData) 
+          ? dialogsData 
+          : (dialogsData.dialogs || []);
+
+        // Parse requests list
+        const requests = Array.isArray(requestsData) 
+          ? requestsData 
+          : (requestsData.requests || []);
+
+        // Determine side effects count
+        let sideEffectsCount = 0;
+        let sideEffectsList = [];
+
+        if (effectsData && typeof effectsData.count === 'number') {
+          sideEffectsCount = effectsData.count;
+          sideEffectsList = effectsData.effects || [];
+        } else if (typeof dialogsData.side_effects_count === 'number') {
+          sideEffectsCount = dialogsData.side_effects_count;
+        } else if (typeof requestsData.side_effects_count === 'number') {
+          sideEffectsCount = requestsData.side_effects_count;
+        }
+
+        // Update UI
+        renderMetrics(dialogs.length, requests.length, sideEffectsCount);
+        renderDialogsTable(dialogs);
+        renderRequestsTable(requests);
+        renderEffectsTable(sideEffectsList, sideEffectsCount);
+
+        // Connection status
+        errorBanner.style.display = 'none';
+        connStatus.classList.remove('offline');
+        statusText.textContent = 'Polling Live (1s)';
+
+        const now = new Date();
+        document.getElementById('metricLastSync').textContent = now.toLocaleTimeString();
+        document.getElementById('metricSyncSub').textContent = `OK (${dialogs.length} dlgs, ${requests.length} reqs)`;
+
+      } catch (err) {
+        errorBanner.style.display = 'flex';
+        document.getElementById('errorMessage').textContent = `Engine unreachable at ${API_BASE}. Retrying in 1s... (${err.message})`;
+        connStatus.classList.add('offline');
+        statusText.textContent = 'Disconnected';
+      } finally {
+        isFetching = false;
+      }
+    }
+
+    function renderMetrics(dialogCount, requestCount, effectCount) {
+      document.getElementById('metricSideEffects').textContent = effectCount;
+      document.getElementById('metricDialogs').textContent = dialogCount;
+      document.getElementById('metricRequests').textContent = requestCount;
+    }
+
+    function renderDialogsTable(dialogs) {
+      const tbody = document.getElementById('dialogsTableBody');
+      const badge = document.getElementById('dialogsCountBadge');
+      badge.textContent = `${dialogs.length} records`;
+
+      if (dialogs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No dialogs currently stored in SQLite.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = dialogs.map(d => `
+        <tr>
+          <td class="mono"><strong>${escapeHtml(d.dialog_id || '')}</strong></td>
+          <td class="mono">${escapeHtml(d.task_id || '')}</td>
+          <td>
+            <span class="state-badge state-${escapeHtml(d.state || '')}">${escapeHtml(d.state || '')}</span>
+          </td>
+          <td class="mono">${d.seq !== undefined ? d.seq : 0}</td>
+          <td>${escapeHtml(d.origin_adapter || 'core')}</td>
+          <td class="mono" style="color: var(--text-muted);">${escapeHtml(d.updated_at || d.created_at || '')}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderRequestsTable(requests) {
+      const tbody = document.getElementById('requestsTableBody');
+      const badge = document.getElementById('requestsCountBadge');
+      badge.textContent = `${requests.length} records`;
+
+      if (requests.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="empty-state">No requests currently stored in SQLite.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = requests.map(r => {
+        const attempts = r.attempts || 1;
+        const isDup = attempts > 1;
+        return `
+          <tr>
+            <td class="mono"><strong>${escapeHtml(r.request_id || '')}</strong></td>
+            <td>
+              <span class="attempt-badge ${isDup ? 'dup' : ''}">
+                ${attempts} ${isDup ? '(deduped)' : ''}
+              </span>
+            </td>
+            <td class="mono">${escapeHtml(r.dialog_id || '')}</td>
+            <td class="mono" style="color: var(--text-muted);">${escapeHtml(r.first_seen_at || '')}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderEffectsTable(effects, count) {
+      const tbody = document.getElementById('effectsTableBody');
+      const badge = document.getElementById('effectsCountBadge');
+      badge.textContent = `${count} total`;
+
+      if (!effects || effects.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="empty-state">${count > 0 ? `${count} side effect(s) recorded.` : 'No side effects recorded yet in SQLite.'}</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = effects.map(e => `
+        <tr>
+          <td class="mono">${e.effect_id}</td>
+          <td class="mono">${escapeHtml(e.dialog_id || '')}</td>
+          <td class="mono">${escapeHtml(e.request_id || '')}</td>
+          <td><span class="mono" style="color: var(--primary); font-weight: 600;">${escapeHtml(e.effect_type || '')}</span></td>
+          <td class="mono" style="color: var(--text-muted);">${escapeHtml(e.created_at || '')}</td>
+        </tr>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // Initial immediate fetch
+    fetchDashboardData();
+
+    // Poll every 1 second (1000ms)
+    setInterval(fetchDashboardData, 1000);
+  </script>
+</body>
+</html>
