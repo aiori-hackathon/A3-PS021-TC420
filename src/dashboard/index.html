@@ -3,578 +3,742 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PS-021: Dialog Correlation & Recovery Dashboard</title>
+  <title>PS-021 Demo Dashboard — Dialog Correlation &amp; Recovery</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card-bg: #1e293b;
-      --card-border: #334155;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --primary: #38bdf8;
-      --primary-hover: #0284c7;
-      --success: #10b981;
-      --warning: #f59e0b;
-      --danger: #ef4444;
-      --info: #6366f1;
-      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --bg: #090e1a;
+      --panel: #111827;
+      --panel-alt: #1a2438;
+      --border: #2d3c59;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --sky: #38bdf8;
+      --sky-strong: #0284c7;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a78bfa;
       --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
     }
 
     body {
-      background-color: var(--bg);
-      color: var(--text-main);
+      background: var(--bg);
+      color: var(--text);
       font-family: var(--font-sans);
+      font-size: 1.0625rem;
       line-height: 1.5;
-      padding: 24px;
+      padding: 18px 22px;
     }
 
-    .container {
-      max-width: 1280px;
+    :where(button, [tabindex="0"]):focus-visible {
+      outline: 3px solid var(--sky);
+      outline-offset: 2px;
+    }
+
+    .app-shell {
+      max-width: 1680px;
       margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
     }
 
-    header {
+    /* Header */
+    .header {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 22px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 16px;
-      padding-bottom: 24px;
-      border-bottom: 1px solid var(--card-border);
-      margin-bottom: 24px;
     }
 
-    .title-group h1 {
-      font-size: 1.5rem;
-      font-weight: 700;
-      letter-spacing: -0.025em;
-      color: #fff;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .title-group p {
-      color: var(--text-muted);
-      font-size: 0.875rem;
-      margin-top: 4px;
-    }
-
-    .status-group {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-    }
-
-    .poll-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: rgba(16, 185, 129, 0.1);
-      border: 1px solid rgba(16, 185, 129, 0.2);
-      color: var(--success);
-      padding: 6px 14px;
-      border-radius: 9999px;
-      font-size: 0.8125rem;
-      font-weight: 600;
-    }
-
-    .poll-badge.offline {
-      background: rgba(239, 68, 68, 0.1);
-      border-color: rgba(239, 68, 68, 0.2);
-      color: var(--danger);
-    }
-
-    .pulse-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background-color: currentColor;
-      box-shadow: 0 0 8px currentColor;
-      animation: pulse 1.5s infinite;
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(0.85); }
-    }
-
-    .metrics-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 16px;
-      margin-bottom: 28px;
-    }
-
-    .metric-card {
-      background: var(--card-bg);
-      border: 1px solid var(--card-border);
-      border-radius: 12px;
-      padding: 18px 20px;
+    .header-left {
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
 
-    .metric-card.highlight {
-      border-color: rgba(56, 189, 248, 0.4);
-      background: linear-gradient(135deg, rgba(30, 41, 59, 1), rgba(15, 23, 42, 0.9));
+    .header-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
     }
 
-    .metric-label {
-      font-size: 0.8125rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-muted);
-    }
-
-    .metric-value {
-      font-size: 2rem;
-      font-weight: 700;
+    h1 {
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
       color: #fff;
+    }
+
+    .draft-badge {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      color: #fde68a;
+      padding: 4px 12px;
+      border-radius: 6px;
       font-family: var(--font-mono);
+      font-size: 0.875rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
     }
 
-    .metric-sub {
-      font-size: 0.75rem;
-      color: var(--text-muted);
+    .schema-text {
+      font-family: var(--font-mono);
+      font-size: 0.9375rem;
+      color: var(--sky);
     }
 
-    .card {
-      background: var(--card-bg);
-      border: 1px solid var(--card-border);
+    .header-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .poll-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+      padding: 8px 16px;
+      border-radius: 9999px;
+      font-size: 0.9375rem;
+      font-weight: 700;
+    }
+
+    .poll-pill.offline {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: pulse 1.4s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .dot { animation: none; }
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      min-block-size: 44px;
+      padding: 10px 16px;
+      font-size: 1rem;
+      font-weight: 700;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-reset {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+
+    .btn-reset:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.3);
+    }
+
+    .alert-banner {
+      display: none;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    /* 3-Column Projector Layout: Left (Scenarios) | Center (Live Log) | Right (3 DB Panels) */
+    .grid-layout {
+      display: grid;
+      grid-template-columns: minmax(300px, 0.95fr) minmax(380px, 1.45fr) minmax(380px, 1.25fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 1180px) {
+      .grid-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
       border-radius: 12px;
-      margin-bottom: 24px;
       overflow: hidden;
     }
 
-    .card-header {
-      padding: 16px 20px;
-      border-bottom: 1px solid var(--card-border);
+    .panel-header {
+      padding: 13px 18px;
+      background: var(--panel-alt);
+      border-bottom: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: rgba(15, 23, 42, 0.4);
+      gap: 10px;
     }
 
-    .card-title {
-      font-size: 1rem;
-      font-weight: 600;
+    .panel-header h2 {
+      font-size: 1.15rem;
+      font-weight: 800;
       color: #fff;
-      display: flex;
-      align-items: center;
-      gap: 8px;
     }
 
-    .card-badge {
-      background: rgba(148, 163, 184, 0.15);
-      color: var(--text-muted);
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-size: 0.75rem;
+    .count-chip {
       font-family: var(--font-mono);
+      font-size: 0.9rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--sky);
+      border: 1px solid rgba(56, 189, 248, 0.35);
     }
 
-    .table-container {
-      overflow-x: auto;
+    /* Left: Scenario Buttons */
+    .scenarios-list {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .scenario-btn {
+      width: 100%;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 14px 16px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      text-align: left;
+    }
+
+    .scenario-btn:hover:not(:disabled) {
+      border-color: var(--sky);
+      background: #21304b;
+    }
+
+    .scenario-btn.is-active {
+      border-color: var(--sky);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+    }
+
+    .scenario-btn-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .scenario-name {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .scenario-sub {
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      background: rgba(148, 163, 184, 0.18);
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+
+    .badge.running {
+      background: rgba(56, 189, 248, 0.22);
+      color: #7dd3fc;
+    }
+
+    .badge.pass {
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.5);
+    }
+
+    .badge.fail {
+      background: rgba(239, 68, 68, 0.24);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.5);
+    }
+
+    /* Center: Live Step Log */
+    .log-panel {
+      display: flex;
+      flex-direction: column;
+      min-block-size: 640px;
+      max-block-size: 78vh;
+    }
+
+    .log-body {
+      padding: 16px;
+      overflow-y: auto;
+      flex: 1;
+      background: #070b14;
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      line-height: 1.6;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .log-line {
+      padding: 4px 8px;
+      border-radius: 5px;
+      word-break: break-word;
+      border-left: 3px solid transparent;
+    }
+
+    .log-line.ok {
+      color: #6ee7b7;
+      border-left-color: var(--green);
+      background: rgba(16, 185, 129, 0.08);
+    }
+
+    .log-line.fault {
+      color: #fcd34d;
+      border-left-color: var(--amber);
+      background: rgba(245, 158, 11, 0.09);
+    }
+
+    .log-line.dedup {
+      color: #7dd3fc;
+      border-left-color: var(--sky);
+      background: rgba(56, 189, 248, 0.09);
+    }
+
+    .log-line.err {
+      color: #fca5a5;
+      border-left-color: var(--red);
+      background: rgba(239, 68, 68, 0.1);
+    }
+
+    .log-line.crash {
+      color: #ddd6fe;
+      border-left-color: var(--purple);
+      background: rgba(167, 139, 250, 0.1);
+    }
+
+    .log-empty {
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 1.05rem;
+      padding: 24px 12px;
+      text-align: center;
+    }
+
+    /* Right: 3 Panels (Dialogs, Requests, Side Effects) */
+    .side-effects-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .side-effects-metric {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .side-effects-number {
+      font-family: var(--font-mono);
+      font-size: 2.75rem;
+      font-weight: 800;
+      line-height: 1;
+      color: #fff;
+    }
+
+    .side-effects-label {
+      font-size: 1rem;
+      color: var(--muted);
+    }
+
+    .dup-highlight {
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--muted);
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+
+    .dup-highlight.active {
+      background: rgba(245, 158, 11, 0.2);
+      border: 2px solid var(--amber);
+      color: #fde68a;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.22);
+    }
+
+    /* Responsive Accessible Tables */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: 245px;
+      container-type: inline-size;
     }
 
     table {
       width: 100%;
-      border-collapse: collapse;
-      font-size: 0.875rem;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.95rem;
       text-align: left;
     }
 
-    th {
-      background: rgba(15, 23, 42, 0.6);
-      color: var(--text-muted);
-      font-weight: 600;
-      padding: 12px 18px;
-      border-bottom: 1px solid var(--card-border);
-      font-size: 0.75rem;
+    caption {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+    }
+
+    th[scope="col"] {
+      background: #0d1424;
+      color: var(--muted);
+      font-weight: 700;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.85rem;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    tbody th[scope="row"] {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      background: var(--panel);
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
     }
 
     td {
-      padding: 12px 18px;
-      border-bottom: 1px solid var(--card-border);
-      color: var(--text-main);
-      vertical-align: middle;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      color: var(--text);
+      white-space: nowrap;
     }
 
+    tr:last-child th,
     tr:last-child td {
       border-bottom: none;
     }
 
-    tr:hover td {
-      background: rgba(255, 255, 255, 0.02);
+    @container (width < 360px) {
+      .table-wrapper table,
+      .table-wrapper thead,
+      .table-wrapper tbody,
+      .table-wrapper tr,
+      .table-wrapper th,
+      .table-wrapper td {
+        display: block;
+      }
+
+      .table-wrapper thead {
+        display: none;
+      }
+
+      .table-wrapper tr {
+        margin-block-end: 10px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+      }
+
+      .table-wrapper tbody th[scope="row"] {
+        position: sticky;
+        inset-block-start: 0;
+        background: var(--panel-alt);
+      }
+
+      .dialogs-table td:nth-child(2)::before { content: "task_id: "; color: var(--muted); }
+      .dialogs-table td:nth-child(3)::before { content: "state: "; color: var(--muted); }
+      .requests-table td:nth-child(2)::before { content: "attempts: "; color: var(--muted); }
     }
 
-    .mono {
-      font-family: var(--font-mono);
-      font-size: 0.8125rem;
+    .state-pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      background: #1e293b;
+      color: #e2e8f0;
     }
 
-    .state-badge {
-      display: inline-flex;
-      align-items: center;
+    .state-SUBMITTED { background: #78350f; color: #fde68a; }
+    .state-ACKED { background: #1e3a8a; color: #bfdbfe; }
+    .state-WORKING { background: #4c1d95; color: #ddd6fe; }
+    .state-COMPLETED { background: #064e3b; color: #6ee7b7; }
+    .state-FAILED { background: #881337; color: #fecdd3; }
+    .state-CANCELED { background: #475569; color: #e2e8f0; }
+
+    .attempts-pill {
+      display: inline-block;
       padding: 3px 10px;
       border-radius: 6px;
-      font-size: 0.75rem;
-      font-weight: 600;
-      font-family: var(--font-mono);
+      font-weight: 800;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
     }
 
-    .state-CREATED { background: #334155; color: #94a3b8; }
-    .state-SUBMITTED { background: #78350f; color: #fcd34d; }
-    .state-ACKED { background: #1e3a8a; color: #93c5fd; }
-    .state-WORKING { background: #4c1d95; color: #c4b5fd; }
-    .state-INPUT_REQUIRED { background: #7c2d12; color: #fdba74; }
-    .state-COMPLETED { background: #064e3b; color: #6ee7b7; }
-    .state-FAILED { background: #881337; color: #fda4af; }
-    .state-CANCELLED { background: #475569; color: #cbd5e1; }
-
-    .attempt-badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-size: 0.75rem;
-      font-weight: 600;
-      font-family: var(--font-mono);
-      background: #1e293b;
-      border: 1px solid var(--card-border);
+    .attempts-pill.retried {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: var(--amber);
+      color: #fde68a;
     }
 
-    .attempt-badge.dup {
-      background: rgba(245, 158, 11, 0.15);
-      border-color: rgba(245, 158, 11, 0.3);
-      color: var(--warning);
-    }
-
-    .empty-state {
-      padding: 32px 20px;
+    .empty-row {
+      padding: 20px 14px;
       text-align: center;
-      color: var(--text-muted);
-      font-size: 0.875rem;
-    }
-
-    .alert-banner {
-      background: rgba(239, 68, 68, 0.15);
-      border: 1px solid rgba(239, 68, 68, 0.3);
-      color: #fca5a5;
-      padding: 12px 18px;
-      border-radius: 8px;
-      margin-bottom: 20px;
-      display: none;
-      align-items: center;
-      gap: 10px;
-      font-size: 0.875rem;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 0.95rem;
+      white-space: normal;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div class="title-group">
-        <h1>
-          <span>PS-021: Dialog Correlation & Recovery Dashboard</span>
-        </h1>
-        <p>Live read-only SQLite inspection &mdash; Polling every 1 second</p>
-      </div>
-      <div class="status-group">
-        <div id="connectionStatus" class="poll-badge">
-          <span class="pulse-dot"></span>
-          <span id="statusText">Polling Live (1s)</span>
+  <div class="app-shell">
+    <header class="header">
+      <div class="header-left">
+        <div class="header-title-row">
+          <h1>PS-021: Dialog Correlation &amp; Recovery</h1>
+          <span class="draft-badge">EXPERIMENTAL DRAFT</span>
         </div>
+        <div class="schema-text" id="schemaVersionText">
+          Schema: EXPERIMENTAL DRAFT v0, schema version pending mentor pinning
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div id="pollStatus" class="poll-pill">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="pollStatusText">Polling 1s</span>
+        </div>
+        <button type="button" class="btn-reset" id="resetBtn">Reset DB</button>
       </div>
     </header>
 
-    <div id="errorBanner" class="alert-banner">
-      <strong>Connection Warning:</strong> <span id="errorMessage">Unable to reach engine API. Retrying in 1s...</span>
+    <div id="errorBanner" class="alert-banner" role="alert">
+      Engine API unreachable. Make sure the server is running (npm start). Retrying every 1s...
     </div>
 
-    <!-- Summary Metrics Grid -->
-    <div class="metrics-grid">
-      <div class="metric-card highlight">
-        <div class="metric-label">Side Effects Count</div>
-        <div class="metric-value" id="metricSideEffects">-</div>
-        <div class="metric-sub">Atomic DB-verified side effects</div>
-      </div>
-      <div class="metric-card">
-        <div class="metric-label">Total Dialogs</div>
-        <div class="metric-value" id="metricDialogs">-</div>
-        <div class="metric-sub">Active correlated state machines</div>
-      </div>
-      <div class="metric-card">
-        <div class="metric-label">Total Requests</div>
-        <div class="metric-value" id="metricRequests">-</div>
-        <div class="metric-sub">Idempotency receipts logged</div>
-      </div>
-      <div class="metric-card">
-        <div class="metric-label">Last Synced</div>
-        <div class="metric-value" id="metricLastSync" style="font-size: 1.25rem;">-</div>
-        <div class="metric-sub" id="metricSyncSub">Awaiting first response</div>
-      </div>
-    </div>
+    <main class="grid-layout">
+      <!-- LEFT COLUMN: 5 SCENARIO BUTTONS WITH PASS/FAIL BADGES -->
+      <section class="column" aria-labelledby="scenarios-heading">
+        <div class="panel">
+          <div class="panel-header">
+            <h2 id="scenarios-heading">5 Verification Scenarios</h2>
+          </div>
+          <div class="scenarios-list">
+            <button type="button" class="scenario-btn" data-scenario="1" id="btn-scen-1">
+              <span class="scenario-btn-top">
+                <span class="scenario-name">Scenario 1</span>
+                <span class="badge" id="badge-1">READY</span>
+              </span>
+              <span class="scenario-sub">Disconnect before ACK, then retry (Adapter A)</span>
+            </button>
 
-    <!-- Table 1: Dialogs (dialog_id, task_id, state, seq) -->
-    <div class="card">
-      <div class="card-header">
-        <div class="card-title">
-          <span>Dialogs Table</span>
+            <button type="button" class="scenario-btn" data-scenario="2" id="btn-scen-2">
+              <span class="scenario-btn-top">
+                <span class="scenario-name">Scenario 2</span>
+                <span class="badge" id="badge-2">READY</span>
+              </span>
+              <span class="scenario-sub">Drop after commit, retry deduplicated (Adapter B)</span>
+            </button>
+
+            <button type="button" class="scenario-btn" data-scenario="3" id="btn-scen-3">
+              <span class="scenario-btn-top">
+                <span class="scenario-name">Scenario 3</span>
+                <span class="badge" id="badge-3">READY</span>
+              </span>
+              <span class="scenario-sub">Kill &amp; restart real engine process + A &rarr; B recovery (displayed in log)</span>
+            </button>
+
+            <button type="button" class="scenario-btn" data-scenario="4" id="btn-scen-4">
+              <span class="scenario-btn-top">
+                <span class="scenario-name">Scenario 4</span>
+                <span class="badge" id="badge-4">READY</span>
+              </span>
+              <span class="scenario-sub">Same request_id, different payload (REQUEST_ID_CONFLICT)</span>
+            </button>
+
+            <button type="button" class="scenario-btn" data-scenario="5" id="btn-scen-5">
+              <span class="scenario-btn-top">
+                <span class="scenario-name">Scenario 5</span>
+                <span class="badge" id="badge-5">READY</span>
+              </span>
+              <span class="scenario-sub">Late message after COMPLETED (ILLEGAL_TRANSITION)</span>
+            </button>
+          </div>
         </div>
-        <span class="card-badge" id="dialogsCountBadge">0 records</span>
-      </div>
-      <div class="table-container">
-        <table>
-          <thead>
-            <tr>
-              <th>dialog_id</th>
-              <th>task_id</th>
-              <th>state</th>
-              <th>seq</th>
-              <th>origin_adapter</th>
-              <th>updated_at</th>
-            </tr>
-          </thead>
-          <tbody id="dialogsTableBody">
-            <tr>
-              <td colspan="6" class="empty-state">Loading dialogs from SQLite...</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
+      </section>
 
-    <!-- Table 2: Requests (request_id, attempts) -->
-    <div class="card">
-      <div class="card-header">
-        <div class="card-title">
-          <span>Requests Table</span>
+      <!-- CENTER COLUMN: LIVE STEP LOG -->
+      <section class="column" aria-labelledby="log-heading">
+        <div class="panel log-panel">
+          <div class="panel-header">
+            <h2 id="log-heading">Live Step Log</h2>
+            <span class="count-chip" id="logTitleBadge">Idle</span>
+          </div>
+          <div class="log-body" id="liveStepLog" aria-live="polite">
+            <div class="log-empty">Click any scenario on the left to execute it and view step-by-step logs here.</div>
+          </div>
         </div>
-        <span class="card-badge" id="requestsCountBadge">0 records</span>
-      </div>
-      <div class="table-container">
-        <table>
-          <thead>
-            <tr>
-              <th>request_id</th>
-              <th>attempts</th>
-              <th>dialog_id</th>
-              <th>first_seen_at</th>
-            </tr>
-          </thead>
-          <tbody id="requestsTableBody">
-            <tr>
-              <td colspan="4" class="empty-state">Loading requests from SQLite...</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
+      </section>
 
-    <!-- Table 3: Side Effects Audit Log -->
-    <div class="card">
-      <div class="card-header">
-        <div class="card-title">
-          <span>Side Effects Log</span>
+      <!-- RIGHT COLUMN: THREE PANELS (Dialogs, Requests, Side Effects) -->
+      <section class="column" aria-label="SQLite State Panels">
+        <!-- Panel 1: Dialogs (dialog_id, task_id, state) -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2 id="dialogs-heading">Dialogs</h2>
+            <span class="count-chip" id="dialogsCount">0</span>
+          </div>
+          <div tabindex="0" role="region" aria-labelledby="dialogs-heading" class="table-wrapper">
+            <table class="dialogs-table">
+              <caption>Dialogs table showing dialog_id, task_id, and state.</caption>
+              <thead>
+                <tr>
+                  <th scope="col">dialog_id</th>
+                  <th scope="col">task_id</th>
+                  <th scope="col">state</th>
+                </tr>
+              </thead>
+              <tbody id="dialogsBody">
+                <tr><td colspan="3" class="empty-row">No dialogs in SQLite yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
-        <span class="card-badge" id="effectsCountBadge">0 records</span>
-      </div>
-      <div class="table-container">
-        <table>
-          <thead>
-            <tr>
-              <th>effect_id</th>
-              <th>dialog_id</th>
-              <th>request_id</th>
-              <th>effect_type</th>
-              <th>created_at</th>
-            </tr>
-          </thead>
-          <tbody id="effectsTableBody">
-            <tr>
-              <td colspan="5" class="empty-state">Loading side effects from SQLite...</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
+
+        <!-- Panel 2: Requests (request_id, attempts) -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2 id="requests-heading">Requests</h2>
+            <span class="count-chip" id="requestsCount">0</span>
+          </div>
+          <div tabindex="0" role="region" aria-labelledby="requests-heading" class="table-wrapper">
+            <table class="requests-table">
+              <caption>Requests table showing request_id and attempts count.</caption>
+              <thead>
+                <tr>
+                  <th scope="col">request_id</th>
+                  <th scope="col">attempts</th>
+                </tr>
+              </thead>
+              <tbody id="requestsBody">
+                <tr><td colspan="2" class="empty-row">No requests in SQLite yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Panel 3: Side effects (count + highlight when duplicate rejected) -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2 id="effects-heading">Side Effects</h2>
+            <span class="count-chip" id="effectsBadge">Count: 0</span>
+          </div>
+          <div class="side-effects-body">
+            <div class="side-effects-metric">
+              <span class="side-effects-label">Executed in SQLite</span>
+              <span class="side-effects-number" id="sideEffectsCount">0</span>
+            </div>
+            <div class="dup-highlight" id="duplicateBanner" aria-live="polite">
+              No duplicate requests rejected yet.
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
   </div>
 
   <script>
-    // Determine API origin dynamically
-    const API_BASE = window.location.protocol.startsWith('http') 
-      ? window.location.origin 
+    const API_BASE = window.location.protocol.startsWith('http')
+      ? window.location.origin
       : 'http://127.0.0.1:4200';
 
-    let isFetching = false;
+    let pollingBusy = false;
 
-    async function fetchDashboardData() {
-      if (isFetching) return;
-      isFetching = true;
-
-      const errorBanner = document.getElementById('errorBanner');
-      const connStatus = document.getElementById('connectionStatus');
-      const statusText = document.getElementById('statusText');
-
-      try {
-        // Parallel fetch of endpoints
-        const [dialogsRes, requestsRes, effectsRes] = await Promise.all([
-          fetch(`${API_BASE}/api/dialogs`).catch(err => ({ ok: false, err })),
-          fetch(`${API_BASE}/api/requests`).catch(err => ({ ok: false, err })),
-          fetch(`${API_BASE}/api/side-effects`).catch(() => ({ ok: false }))
-        ]);
-
-        if (!dialogsRes.ok || !requestsRes.ok) {
-          throw new Error("Engine API endpoint unreachable");
-        }
-
-        const dialogsData = await dialogsRes.json();
-        const requestsData = await requestsRes.json();
-        const effectsData = effectsRes.ok ? await effectsRes.json() : null;
-
-        // Parse dialogs list
-        const dialogs = Array.isArray(dialogsData) 
-          ? dialogsData 
-          : (dialogsData.dialogs || []);
-
-        // Parse requests list
-        const requests = Array.isArray(requestsData) 
-          ? requestsData 
-          : (requestsData.requests || []);
-
-        // Determine side effects count
-        let sideEffectsCount = 0;
-        let sideEffectsList = [];
-
-        if (effectsData && typeof effectsData.count === 'number') {
-          sideEffectsCount = effectsData.count;
-          sideEffectsList = effectsData.effects || [];
-        } else if (typeof dialogsData.side_effects_count === 'number') {
-          sideEffectsCount = dialogsData.side_effects_count;
-        } else if (typeof requestsData.side_effects_count === 'number') {
-          sideEffectsCount = requestsData.side_effects_count;
-        }
-
-        // Update UI
-        renderMetrics(dialogs.length, requests.length, sideEffectsCount);
-        renderDialogsTable(dialogs);
-        renderRequestsTable(requests);
-        renderEffectsTable(sideEffectsList, sideEffectsCount);
-
-        // Connection status
-        errorBanner.style.display = 'none';
-        connStatus.classList.remove('offline');
-        statusText.textContent = 'Polling Live (1s)';
-
-        const now = new Date();
-        document.getElementById('metricLastSync').textContent = now.toLocaleTimeString();
-        document.getElementById('metricSyncSub').textContent = `OK (${dialogs.length} dlgs, ${requests.length} reqs)`;
-
-      } catch (err) {
-        errorBanner.style.display = 'flex';
-        document.getElementById('errorMessage').textContent = `Engine unreachable at ${API_BASE}. Retrying in 1s... (${err.message})`;
-        connStatus.classList.add('offline');
-        statusText.textContent = 'Disconnected';
-      } finally {
-        isFetching = false;
-      }
-    }
-
-    function renderMetrics(dialogCount, requestCount, effectCount) {
-      document.getElementById('metricSideEffects').textContent = effectCount;
-      document.getElementById('metricDialogs').textContent = dialogCount;
-      document.getElementById('metricRequests').textContent = requestCount;
-    }
-
-    function renderDialogsTable(dialogs) {
-      const tbody = document.getElementById('dialogsTableBody');
-      const badge = document.getElementById('dialogsCountBadge');
-      badge.textContent = `${dialogs.length} records`;
-
-      if (dialogs.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No dialogs currently stored in SQLite.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = dialogs.map(d => `
-        <tr>
-          <td class="mono"><strong>${escapeHtml(d.dialog_id || '')}</strong></td>
-          <td class="mono">${escapeHtml(d.task_id || '')}</td>
-          <td>
-            <span class="state-badge state-${escapeHtml(d.state || '')}">${escapeHtml(d.state || '')}</span>
-          </td>
-          <td class="mono">${d.seq !== undefined ? d.seq : 0}</td>
-          <td>${escapeHtml(d.origin_adapter || 'core')}</td>
-          <td class="mono" style="color: var(--text-muted);">${escapeHtml(d.updated_at || d.created_at || '')}</td>
-        </tr>
-      `).join('');
-    }
-
-    function renderRequestsTable(requests) {
-      const tbody = document.getElementById('requestsTableBody');
-      const badge = document.getElementById('requestsCountBadge');
-      badge.textContent = `${requests.length} records`;
-
-      if (requests.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" class="empty-state">No requests currently stored in SQLite.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = requests.map(r => {
-        const attempts = r.attempts || 1;
-        const isDup = attempts > 1;
-        return `
-          <tr>
-            <td class="mono"><strong>${escapeHtml(r.request_id || '')}</strong></td>
-            <td>
-              <span class="attempt-badge ${isDup ? 'dup' : ''}">
-                ${attempts} ${isDup ? '(deduped)' : ''}
-              </span>
-            </td>
-            <td class="mono">${escapeHtml(r.dialog_id || '')}</td>
-            <td class="mono" style="color: var(--text-muted);">${escapeHtml(r.first_seen_at || '')}</td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    function renderEffectsTable(effects, count) {
-      const tbody = document.getElementById('effectsTableBody');
-      const badge = document.getElementById('effectsCountBadge');
-      badge.textContent = `${count} total`;
-
-      if (!effects || effects.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="empty-state">${count > 0 ? `${count} side effect(s) recorded.` : 'No side effects recorded yet in SQLite.'}</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = effects.map(e => `
-        <tr>
-          <td class="mono">${e.effect_id}</td>
-          <td class="mono">${escapeHtml(e.dialog_id || '')}</td>
-          <td class="mono">${escapeHtml(e.request_id || '')}</td>
-          <td><span class="mono" style="color: var(--primary); font-weight: 600;">${escapeHtml(e.effect_type || '')}</span></td>
-          <td class="mono" style="color: var(--text-muted);">${escapeHtml(e.created_at || '')}</td>
-        </tr>
-      `).join('');
-    }
-
-    function escapeHtml(str) {
-      if (!str) return '';
-      return String(str)
+    function escapeHtml(value) {
+      if (value === null || value === undefined) return '';
+      return String(value)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -582,11 +746,199 @@
         .replace(/'/g, '&#039;');
     }
 
-    // Initial immediate fetch
-    fetchDashboardData();
+    async function loadHealth() {
+      try {
+        const res = await fetch(`${API_BASE}/health`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.schema_version) {
+          document.getElementById('schemaVersionText').textContent = `Schema: ${data.schema_version}`;
+        }
+      } catch {
+        // Handled by main polling loop
+      }
+    }
 
-    // Poll every 1 second (1000ms)
-    setInterval(fetchDashboardData, 1000);
+    async function pollDatabase() {
+      if (pollingBusy) return;
+      pollingBusy = true;
+
+      const banner = document.getElementById('errorBanner');
+      const pill = document.getElementById('pollStatus');
+      const pillText = document.getElementById('pollStatusText');
+
+      try {
+        const [dialogsRes, requestsRes, effectsRes] = await Promise.all([
+          fetch(`${API_BASE}/api/dialogs`),
+          fetch(`${API_BASE}/api/requests`),
+          fetch(`${API_BASE}/api/side-effects`)
+        ]);
+
+        if (!dialogsRes.ok || !requestsRes.ok || !effectsRes.ok) {
+          throw new Error('Non-OK API response');
+        }
+
+        const dialogsData = await dialogsRes.json();
+        const requestsData = await requestsRes.json();
+        const effectsData = await effectsRes.json();
+
+        renderDialogs(dialogsData.dialogs || []);
+        renderRequests(requestsData.requests || []);
+        renderSideEffects(effectsData);
+
+        banner.style.display = 'none';
+        pill.classList.remove('offline');
+        pillText.textContent = 'Polling 1s';
+      } catch {
+        banner.style.display = 'block';
+        pill.classList.add('offline');
+        pillText.textContent = 'Offline';
+      } finally {
+        pollingBusy = false;
+      }
+    }
+
+    function renderDialogs(dialogs) {
+      const tbody = document.getElementById('dialogsBody');
+      document.getElementById('dialogsCount').textContent = String(dialogs.length);
+
+      if (dialogs.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" class="empty-row">No dialogs in SQLite yet.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = dialogs.map(d => `
+        <tr>
+          <th scope="row">${escapeHtml(d.dialog_id)}</th>
+          <td>${escapeHtml(d.task_id)}</td>
+          <td><span class="state-pill state-${escapeHtml(d.state)}">${escapeHtml(d.state)}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderRequests(requests) {
+      const tbody = document.getElementById('requestsBody');
+      document.getElementById('requestsCount').textContent = String(requests.length);
+
+      if (requests.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="2" class="empty-row">No requests in SQLite yet.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = requests.map(r => {
+        const attempts = r.attempts || 1;
+        return `
+          <tr>
+            <th scope="row">${escapeHtml(r.request_id)}</th>
+            <td><span class="attempts-pill ${attempts > 1 ? 'retried' : ''}">${attempts}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderSideEffects(effectsData) {
+      const count = typeof effectsData.count === 'number' ? effectsData.count : 0;
+      const duplicatesRejected = effectsData.duplicates_rejected_count || 0;
+      const isRejected = Boolean(effectsData.duplicate_rejected) || duplicatesRejected > 0;
+
+      document.getElementById('sideEffectsCount').textContent = String(count);
+      document.getElementById('effectsBadge').textContent = `Count: ${count}`;
+
+      const dupBanner = document.getElementById('duplicateBanner');
+      if (isRejected) {
+        dupBanner.classList.add('active');
+        dupBanner.textContent = `DUPLICATE REJECTED (${duplicatesRejected} suppressed / blocked) — 0 extra side effects executed!`;
+      } else {
+        dupBanner.classList.remove('active');
+        dupBanner.textContent = 'No duplicate requests rejected yet.';
+      }
+    }
+
+    function classifyLogLine(line) {
+      if (line.includes('ENGINE_IDEMPOTENCY') || line.includes('Duplicate request detected')) return 'dedup';
+      if (line.includes('REQUEST_ID_CONFLICT') || line.includes('ILLEGAL_TRANSITION') || line.includes('ENGINE_REJECT') || line.includes('ENGINE_CONFLICT') || line.includes('[ERROR]')) return 'err';
+      if (line.includes('FAULT_INJECTOR') || line.includes('ENGINE_FAULT') || line.includes('Forcibly destroying')) return 'fault';
+      if (line.includes('HARD PROCESS CRASH') || line.includes('Restarting Engine Process') || line.includes('State recovered')) return 'crash';
+      if (line.includes('ENGINE_TRANSITION') || line.includes('PASSED')) return 'ok';
+      return '';
+    }
+
+    function renderLogs(logs) {
+      const container = document.getElementById('liveStepLog');
+      if (!logs || logs.length === 0) {
+        container.innerHTML = '<div class="log-empty">No log lines recorded.</div>';
+        return;
+      }
+      container.innerHTML = logs.map(line => {
+        const cls = classifyLogLine(line);
+        return `<div class="log-line ${cls}">${escapeHtml(line)}</div>`;
+      }).join('');
+      container.scrollTop = container.scrollHeight;
+    }
+
+    async function runScenario(n) {
+      const btn = document.getElementById(`btn-scen-${n}`);
+      const badge = document.getElementById(`badge-${n}`);
+      const logTitle = document.getElementById('logTitleBadge');
+
+      document.querySelectorAll('.scenario-btn').forEach(b => {
+        b.classList.remove('is-active');
+        b.disabled = true;
+      });
+      btn.classList.add('is-active');
+      badge.className = 'badge running';
+      badge.textContent = 'RUNNING';
+      logTitle.textContent = `Running Scenario ${n}...`;
+      renderLogs([`[DASHBOARD] Dispatching POST /api/scenarios/${n}/run...`]);
+
+      try {
+        const res = await fetch(`${API_BASE}/api/scenarios/${n}/run`, { method: 'POST' });
+        const data = await res.json();
+
+        renderLogs(data.logs || []);
+        const passed = Boolean(res.ok && data.success);
+        badge.className = `badge ${passed ? 'pass' : 'fail'}`;
+        badge.textContent = passed ? 'PASS' : 'FAIL';
+        logTitle.textContent = `Scenario ${n}: ${passed ? 'PASS' : 'FAIL'}`;
+
+        await pollDatabase();
+      } catch (err) {
+        badge.className = 'badge fail';
+        badge.textContent = 'FAIL';
+        logTitle.textContent = `Scenario ${n}: ERROR`;
+        renderLogs([`[ERROR] Request failed: ${err.message}`]);
+      } finally {
+        document.querySelectorAll('.scenario-btn').forEach(b => {
+          b.disabled = false;
+        });
+      }
+    }
+
+    document.querySelectorAll('[data-scenario]').forEach(btn => {
+      btn.addEventListener('click', () => runScenario(btn.getAttribute('data-scenario')));
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', async () => {
+      try {
+        await fetch(`${API_BASE}/api/reset`, { method: 'POST' });
+        [1, 2, 3, 4, 5].forEach(n => {
+          const badge = document.getElementById(`badge-${n}`);
+          badge.className = 'badge';
+          badge.textContent = 'READY';
+          document.getElementById(`btn-scen-${n}`).classList.remove('is-active');
+        });
+        document.getElementById('logTitleBadge').textContent = 'Reset';
+        document.getElementById('liveStepLog').innerHTML =
+          '<div class="log-empty">Database cleared. Click any scenario on the left to begin.</div>';
+        await pollDatabase();
+      } catch (err) {
+        renderLogs([`[ERROR] Reset failed: ${err.message}`]);
+      }
+    });
+
+    loadHealth();
+    pollDatabase();
+    setInterval(pollDatabase, 1000);
   </script>
 </body>
 </html>
