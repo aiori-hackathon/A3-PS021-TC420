@@ -8,8 +8,13 @@
 
 export const SCHEMA_VERSION = "EXPERIMENTAL DRAFT v0, schema version pending mentor pinning";
 
+export function isDedupEnabled(): boolean {
+  return process.env.DEDUP_ENABLED !== "false";
+}
+
 export const CONFIG = {
   SCHEMA_VERSION,
+  DEDUP_ENABLED: isDedupEnabled(),
   DEFAULT_PORT: 4200,
   DEFAULT_HOST: "127.0.0.1",
   DEFAULT_DB_PATH: "./dialog_store.db",

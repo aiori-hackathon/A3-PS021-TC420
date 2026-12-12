@@ -1,5 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
-import { SCHEMA_VERSION } from "./config.js";
+import { SCHEMA_VERSION, isDedupEnabled } from "./config.js";
 import { CanonicalEnvelope, hashPayload } from "./envelope.js";
 import {
   DialogState,
@@ -49,7 +49,7 @@ export class DialogEngine {
 
   constructor(db: DatabaseSync) {
     this.db = db;
-    console.log(`[ENGINE_INIT] Initialized DialogEngine. Schema Version: "${SCHEMA_VERSION}"`);
+    console.log(`[ENGINE_INIT] Initialized DialogEngine. Schema Version: "${SCHEMA_VERSION}", DEDUP_ENABLED=${isDedupEnabled()}`);
   }
 
   /**
@@ -78,6 +78,8 @@ export class DialogEngine {
       throw new Error("NETWORK_DISCONNECTED_BEFORE_ACK");
     }
 
+    const dedupEnabled = isDedupEnabled();
+
     // Begin single atomic transaction
     this.db.exec("BEGIN IMMEDIATE;");
 
@@ -90,7 +92,7 @@ export class DialogEngine {
         | { payload_hash: string; response_json: string; attempts: number }
         | undefined;
 
-      if (existingReq) {
+      if (existingReq && dedupEnabled) {
         // 2. Duplicate path: Same request_id already recorded
         if (existingReq.payload_hash === payloadHash) {
           const newAttempts = existingReq.attempts + 1;
@@ -124,6 +126,10 @@ export class DialogEngine {
             message: `Request ID '${envelope.request_id}' has already been processed for dialog '${envelope.dialog_id}' with different payload.`
           };
         }
+      } else if (existingReq && !dedupEnabled) {
+        console.warn(
+          `[ENGINE_DEDUP_DISABLED] DEDUP_ENABLED=false: Re-executing duplicate request='${envelope.request_id}' for dialog='${envelope.dialog_id}'!`
+        );
       }
 
       // 4. New request path: Retrieve or initialize dialog state
@@ -147,9 +153,10 @@ export class DialogEngine {
         };
       }
 
-      // Validate transition against state machine
+      // Validate transition against state machine (when DEDUP_ENABLED=false, allow redundant same-state retry to demo duplicate side effects)
+      const isUnsafeRetrySameState = !dedupEnabled && existingReq && currentState === targetState;
       const transitionValidation = validateTransition(currentState, targetState, envelope.action);
-      if (!transitionValidation.valid) {
+      if (!transitionValidation.valid && !isUnsafeRetrySameState) {
         // Reject without writing a requests row
         this.db.exec("ROLLBACK;");
         console.warn(
@@ -188,7 +195,12 @@ export class DialogEngine {
         updateDialogStmt.run(targetState, newSeq, now, envelope.dialog_id);
       }
 
-      const effectType = `EXECUTE_ACTION_${envelope.action}`;
+      // When DEDUP_ENABLED=false and a duplicate request retries, append an attempt tag so the before/after demo records 2 side effects
+      const attemptCount = existingReq ? existingReq.attempts + 1 : 1;
+      const effectType =
+        !dedupEnabled && existingReq
+          ? `EXECUTE_ACTION_${envelope.action}_UNSAFE_RETRY_${attemptCount}`
+          : `EXECUTE_ACTION_${envelope.action}`;
       const effectData = JSON.stringify({
         action: envelope.action,
         origin_adapter: envelope.origin_adapter,
@@ -208,7 +220,7 @@ export class DialogEngine {
         task_id: envelope.task_id,
         state: targetState,
         seq: newSeq,
-        attempts: 1,
+        attempts: attemptCount,
         is_duplicate: false,
         effect_executed: true,
         data: {
@@ -218,11 +230,18 @@ export class DialogEngine {
         }
       };
 
-      // Store in requests table
-      const insertReqStmt = this.db.prepare(
-        "INSERT INTO requests (dialog_id, request_id, payload_hash, response_json, attempts, first_seen_at) VALUES (?, ?, ?, ?, 1, ?)"
-      );
-      insertReqStmt.run(envelope.dialog_id, envelope.request_id, payloadHash, JSON.stringify(responseData), now);
+      // Store or update in requests table
+      if (existingReq && !dedupEnabled) {
+        const updateReqStmt = this.db.prepare(
+          "UPDATE requests SET attempts = ?, payload_hash = ?, response_json = ? WHERE dialog_id = ? AND request_id = ?"
+        );
+        updateReqStmt.run(attemptCount, payloadHash, JSON.stringify(responseData), envelope.dialog_id, envelope.request_id);
+      } else {
+        const insertReqStmt = this.db.prepare(
+          "INSERT INTO requests (dialog_id, request_id, payload_hash, response_json, attempts, first_seen_at) VALUES (?, ?, ?, ?, 1, ?)"
+        );
+        insertReqStmt.run(envelope.dialog_id, envelope.request_id, payloadHash, JSON.stringify(responseData), now);
+      }
 
       // Commit transaction atomically
       this.db.exec("COMMIT;");

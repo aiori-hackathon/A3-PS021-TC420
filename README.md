@@ -162,16 +162,27 @@ Runs all 5 scenarios with detailed terminal logs, step-by-step state progression
 npm run demo
 ```
 
+To run a before/after deduplication comparison (showing `side_effects = 2` on Scenario 2 without dedup vs `1` with dedup):
+```bash
+# PowerShell (Before: deduplication disabled)
+$env:DEDUP_ENABLED="false"; npm run demo; Remove-Item Env:DEDUP_ENABLED
+
+# Default (After: deduplication enabled, DEDUP_ENABLED=true)
+npm run demo
+```
+
 ---
 
 ## 5. Scenario Results & Assertions
 
+Verified from `npm run test:scenarios` (`5/5` passed, `0` failures) and `npm run demo`:
+
 | Scenario | Objective | Status | Automated Assertions Verified |
 |---|---|---|---|
 | **Scenario 1** | Disconnect before ACK, then retry | **PASS** | Socket destroyed before engine records request. Client retries with identical `request_id`. Engine completes ACK. Asserted: exactly 1 `side_effects` row exists for `req-scen1-ack`, state is `ACKED`. |
-| **Scenario 2** | Disconnect after commit before response, then retry | **PASS** | Engine commits `BEGIN IMMEDIATE` transaction to SQLite, then socket is dropped before HTTP response. Client retries with identical `request_id`. Engine detects duplicate via SHA-256 hash, returns stored response without running side effect. Asserted: exactly 1 side effect executed, `attempts = 2`, `is_duplicate = true`. |
-| **Scenario 3** | Hard ungraceful crash mid-WORKING + Cross-Adapter Recovery | **PASS** | Adapter A (MCP) advances dialog to `WORKING`. Engine process is killed with `SIGKILL`. Engine process restarted against identical SQLite WAL database. Adapter B (A2A) continues using same `dialog_id` and stable `task_id` and completes flow. Asserted: `task_id` unchanged, state recovered as `WORKING`, final state `COMPLETED`. |
-| **Scenario 4** | Same `request_id`, mutated payload | **PASS** | Request resent with identical `request_id` but modified payload. Engine flags hash mismatch and rejects with `REQUEST_ID_CONFLICT`. Asserted: error code `REQUEST_ID_CONFLICT`, 0 new side effects recorded. |
+| **Scenario 2** | Disconnect after commit before response, then retry | **PASS** | Engine commits `BEGIN IMMEDIATE` transaction to SQLite, then socket is dropped before HTTP response. Client retries with identical `request_id`. Engine detects duplicate via SHA-256 hash, returns stored response without running side effect. Asserted: `side_effects = 1` (`2` when `DEDUP_ENABLED=false`), `attempts = 2`, `is_duplicate = true`. |
+| **Scenario 3** | Crash mid-WORKING (Adapter + Engine) + **interoperability between our two mock adapters** (`A -> B`) | **PASS** | Adapter A (MCP) child process advances dialog to `WORKING`. Both Adapter A and Engine processes are killed with `SIGKILL`. Engine restarts against identical SQLite WAL DB; Adapter A restarts from its persisted local checkpoint and continues `WORKING -> INPUT_REQUIRED` on the exact same `dialog_id` and `task_id`. Adapter B (A2A) then resumes and completes (`COMPLETED`). Asserted: `task_id` preserved across both crashes, `origin_adapter = adapter-a-mcp`, `completingAdapter = adapter-b-a2a`, final state `COMPLETED`. |
+| **Scenario 4** | Same `request_id`, mutated payload | **PASS** | Request resent with identical `request_id` (`req-conflict-test-01`) but modified payload. Engine flags hash mismatch and rejects with `REQUEST_ID_CONFLICT`. Asserted: error code `REQUEST_ID_CONFLICT`, 0 new side effects recorded. |
 | **Scenario 5** | Late message after `COMPLETED` | **PASS** | Out-of-order message sent to an already `COMPLETED` dialog. Engine state machine rejects illegal transition on terminal state. Asserted: error code `ILLEGAL_TRANSITION`, state remains `COMPLETED`. |
 
 ---

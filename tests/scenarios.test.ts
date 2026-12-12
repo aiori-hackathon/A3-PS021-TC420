@@ -47,7 +47,7 @@ describe("PS-021: Dialog Correlation and Recovery Across Agent Adapters", () => 
     assert.equal(res.attempts, 2, "Attempts count must equal 2 after retry");
   });
 
-  it("Scenario 3: Crash mid-WORKING and Cross-Adapter continuation (Adapter A -> B)", async () => {
+  it("Scenario 3: Crash mid-WORKING and interoperability between our two mock adapters (Adapter A -> B)", async () => {
     // Uses separate dedicated port 4253 and DB to test child process kill
     const res = await runScenario3(4253, "./test_scenario3.db");
     assert.equal(res.success, true, "Scenario 3 must pass");

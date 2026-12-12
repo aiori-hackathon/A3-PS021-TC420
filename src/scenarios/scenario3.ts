@@ -2,7 +2,6 @@ import { fork, ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { AdapterAMcpClient } from "../adapters/adapterA.js";
 import { AdapterBA2AClient } from "../adapters/adapterB.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -34,6 +33,90 @@ async function startServerProcess(port: number, dbPath: string): Promise<ChildPr
   throw new Error(`Timeout waiting for engine server process to start on port ${port}`);
 }
 
+async function startAdapterAInitProcess(params: {
+  baseUrl: string;
+  stateFile: string;
+  dialogId: string;
+  taskId: string;
+}): Promise<ChildProcess> {
+  const workerPath = path.resolve(__dirname, "./adapterWorker.ts");
+  const child = fork(workerPath, [], {
+    execArgv: ["--import", "tsx"],
+    env: {
+      ...process.env,
+      MODE: "init",
+      BASE_URL: params.baseUrl,
+      STATE_FILE: params.stateFile,
+      DIALOG_ID: params.dialogId,
+      TASK_ID: params.taskId
+    },
+    stdio: ["ignore", "pipe", "pipe", "ipc"]
+  });
+
+  child.stdout?.on("data", (d) => process.stdout.write(d));
+  child.stderr?.on("data", (d) => process.stderr.write(d));
+
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Timeout waiting for Adapter A init worker")), 10000);
+    child.on("message", (msg: any) => {
+      if (msg?.ready) {
+        clearTimeout(timer);
+        resolve();
+      }
+    });
+    child.on("exit", (code) => {
+      clearTimeout(timer);
+      reject(new Error(`Adapter A init worker exited prematurely with code ${code}`));
+    });
+  });
+
+  return child;
+}
+
+async function runAdapterAResumeProcess(params: {
+  baseUrl: string;
+  stateFile: string;
+}): Promise<{ dialogId: string; taskId: string; state: string }> {
+  const workerPath = path.resolve(__dirname, "./adapterWorker.ts");
+  // Note: DIALOG_ID and TASK_ID are intentionally NOT passed; the restarted adapter recovers them from STATE_FILE.
+  const child = fork(workerPath, [], {
+    execArgv: ["--import", "tsx"],
+    env: {
+      ...process.env,
+      MODE: "resume",
+      BASE_URL: params.baseUrl,
+      STATE_FILE: params.stateFile
+    },
+    stdio: ["ignore", "pipe", "pipe", "ipc"]
+  });
+
+  child.stdout?.on("data", (d) => process.stdout.write(d));
+  child.stderr?.on("data", (d) => process.stderr.write(d));
+
+  return new Promise((resolve, reject) => {
+    let payload: { dialogId: string; taskId: string; state: string } | null = null;
+    const timer = setTimeout(() => {
+      child.kill("SIGKILL");
+      reject(new Error("Timeout waiting for Adapter A resume worker"));
+    }, 10000);
+
+    child.on("message", (msg: any) => {
+      if (msg?.resumed) {
+        payload = { dialogId: msg.dialogId, taskId: msg.taskId, state: msg.state };
+      }
+    });
+
+    child.on("exit", (code) => {
+      clearTimeout(timer);
+      if (code === 0 && payload) {
+        resolve(payload);
+      } else {
+        reject(new Error(`Adapter A resume worker failed with exit code ${code}`));
+      }
+    });
+  });
+}
+
 async function stopProcess(child: ChildProcess): Promise<void> {
   return new Promise((resolve) => {
     if (child.killed || child.exitCode !== null) {
@@ -48,22 +131,17 @@ async function stopProcess(child: ChildProcess): Promise<void> {
 }
 
 /**
- * Scenario 3: Real ungraceful process crash mid-WORKING, restart, and cross-adapter continuation.
+ * Scenario 3: Real ungraceful process crashes (both Adapter A and Engine) mid-WORKING,
+ * restart recovery, and cross-adapter continuation (Adapter A -> Adapter B).
  *
  * Sequence:
- * 1. Spawn engine process #1 on port 4203 with persistent DB.
- * 2. Adapter A (MCP-style JSON-RPC) submits, acks, and starts work -> State is WORKING.
- * 3. KILL engine process #1 with SIGKILL (hard crash simulation).
- * 4. Verify process #1 is dead and server is unreachable.
+ * 1. Spawn engine process #1 and Adapter A child process #1.
+ * 2. Adapter A submits, acks, and starts work -> State is WORKING.
+ * 3. KILL Adapter A process #1 AND Engine process #1 with SIGKILL (hard crash simulation).
+ * 4. Verify engine process #1 is dead.
  * 5. Spawn engine process #2 against the EXACT same SQLite database file.
- * 6. Adapter B (A2A-style task message) resumes the dialog using the same dialog_id and task_id.
- * 7. Adapter B transitions the task to COMPLETED.
- *
- * Assertions:
- * - dialog_id and task_id preserved identically across process crash.
- * - State recovered from SQLite WAL store as WORKING.
- * - Cross-adapter correlation verified (Started via Adapter A, completed via Adapter B).
- * - Final state is COMPLETED.
+ * 6. Spawn Adapter A process #2 (recovers dialog_id and task_id from adapter checkpoint) and requests input -> INPUT_REQUIRED.
+ * 7. Adapter B (A2A-style) resumes and completes the dialog using the same dialog_id and task_id -> COMPLETED.
  */
 export async function runScenario3(
   port: number = 4203,
@@ -78,13 +156,15 @@ export async function runScenario3(
   details: string;
 }> {
   console.log("\n================================================================================");
-  console.log(">>> RUNNING SCENARIO 3: Hard Crash mid-WORKING + Cross-Adapter Recovery (A -> B)");
+  console.log(">>> RUNNING SCENARIO 3: Hard Crash (Adapter + Engine) + Interoperability Between Our Two Mock Adapters (A -> B)");
   console.log("================================================================================");
 
-  // Clean previous DB if existing
-  if (fs.existsSync(dbPath)) fs.unlinkSync(dbPath);
-  if (fs.existsSync(`${dbPath}-wal`)) fs.unlinkSync(`${dbPath}-wal`);
-  if (fs.existsSync(`${dbPath}-shm`)) fs.unlinkSync(`${dbPath}-shm`);
+  const adapterStateFile = `${dbPath}.adapterA.json`;
+
+  // Clean previous DB and adapter checkpoint if existing
+  for (const f of [dbPath, `${dbPath}-wal`, `${dbPath}-shm`, adapterStateFile]) {
+    if (fs.existsSync(f)) fs.unlinkSync(f);
+  }
 
   const baseUrl = `http://127.0.0.1:${port}`;
   const dialogId = `dlg-cross-adapt-${Date.now()}`;
@@ -95,53 +175,24 @@ export async function runScenario3(
   let serverProcess = await startServerProcess(port, dbPath);
   console.log(`[SCENARIO_3] Engine Process #1 active with PID: ${serverProcess.pid}`);
 
-  // Step 2: Adapter A starts the workflow (MCP-style)
-  console.log(`[SCENARIO_3] Step 2: Adapter A (MCP) submits task and transitions to WORKING...`);
-  const clientA = new AdapterAMcpClient(baseUrl);
-
-  await clientA.send({
-    jsonrpc: "2.0",
-    id: "req-scen3-mcp-submit",
-    method: "dialog/submit",
-    params: {
-      dialog_id: dialogId,
-      task_id: taskId,
-      seq: 0,
-      arguments: { prompt: "Generate Quarterly Compliance Report" }
-    }
+  // Step 2: Spawn Adapter A Process #1 and advance dialog to WORKING
+  console.log(`[SCENARIO_3] Step 2: Spawning Adapter A (MCP) Process #1 to submit and reach WORKING...`);
+  const adapterAProcess = await startAdapterAInitProcess({
+    baseUrl,
+    stateFile: adapterStateFile,
+    dialogId,
+    taskId
   });
+  console.log(`[SCENARIO_3] Adapter A Process #1 active with PID: ${adapterAProcess.pid} at state WORKING`);
 
-  await clientA.send({
-    jsonrpc: "2.0",
-    id: "req-scen3-mcp-ack",
-    method: "dialog/ack",
-    params: {
-      dialog_id: dialogId,
-      task_id: taskId,
-      seq: 1,
-      arguments: { worker: "mcp-agent-lead" }
-    }
-  });
-
-  const workRes = await clientA.send({
-    jsonrpc: "2.0",
-    id: "req-scen3-mcp-work",
-    method: "dialog/start_work",
-    params: {
-      dialog_id: dialogId,
-      task_id: taskId,
-      seq: 2,
-      arguments: { priority: "HIGH", memory_budget: "8GB" }
-    }
-  });
-
-  console.log(`[SCENARIO_3] Dialog reached state: ${workRes.result?.state} via Adapter A`);
-
-  // Step 3: Hard crash process mid-WORKING
-  console.log(`[SCENARIO_3] Step 3: Simulating HARD PROCESS CRASH mid-WORKING (killing PID ${serverProcess.pid})...`);
+  // Step 3: Hard crash BOTH Adapter A process #1 and Engine process #1 mid-WORKING
+  console.log(
+    `[SCENARIO_3] Step 3: Simulating HARD PROCESS CRASH mid-WORKING (killing Adapter A PID ${adapterAProcess.pid} and Engine PID ${serverProcess.pid})...`
+  );
+  await stopProcess(adapterAProcess);
   await stopProcess(serverProcess);
 
-  // Step 4: Verify process is terminated
+  // Step 4: Verify engine process is terminated
   let isDown = false;
   try {
     await fetch(`${baseUrl}/health`);
@@ -155,17 +206,39 @@ export async function runScenario3(
   serverProcess = await startServerProcess(port, dbPath);
   console.log(`[SCENARIO_3] Engine Process #2 restarted with PID: ${serverProcess.pid}`);
 
-  // Step 6: Verify persisted state after restart
+  // Step 6: Verify persisted state on engine & restart Adapter A Process #2
   const diagRes = await fetch(`${baseUrl}/api/dialog/${dialogId}`);
   const recoveredDialog = (await diagRes.json()) as { dialog_id: string; task_id: string; state: string; seq: number };
-  console.log(`[SCENARIO_3] State recovered after reboot:`);
+  console.log(`[SCENARIO_3] Engine state recovered after reboot:`);
   console.log(` - Dialog ID: ${recoveredDialog.dialog_id}`);
   console.log(` - Stable Task ID: ${recoveredDialog.task_id}`);
   console.log(` - Preserved State: ${recoveredDialog.state} (Expected: WORKING)`);
 
+  console.log(`[SCENARIO_3] Step 6: Restarting Adapter A Process #2 (recovering task identity from checkpoint)...`);
+  const adapterResume = await runAdapterAResumeProcess({
+    baseUrl,
+    stateFile: adapterStateFile
+  });
+  console.log(
+    `[SCENARIO_3] Restarted Adapter A preserved dialog=${adapterResume.dialogId}, task=${adapterResume.taskId}, transitioned to ${adapterResume.state}`
+  );
+
   // Step 7: Adapter B (A2A-style) continues and completes the dialog
   console.log(`[SCENARIO_3] Step 7: Adapter B (A2A) continues the correlated dialog and completes it...`);
   const clientB = new AdapterBA2AClient(baseUrl);
+
+  const resumeRes = await clientB.send({
+    message_type: "task_resume",
+    message_id: "req-scen3-a2a-resume",
+    task_context: {
+      dialog_id: dialogId,
+      task_id: taskId,
+      sequence_num: 4
+    },
+    body: {
+      details: { approved_by: "compliance-reviewer" }
+    }
+  });
 
   const completeRes = await clientB.send({
     message_type: "task_complete",
@@ -173,7 +246,7 @@ export async function runScenario3(
     task_context: {
       dialog_id: dialogId,
       task_id: taskId,
-      sequence_num: recoveredDialog.seq
+      sequence_num: 5
     },
     body: {
       details: {
@@ -184,7 +257,8 @@ export async function runScenario3(
   });
 
   console.log(`[SCENARIO_3] Adapter B completion result:`);
-  console.log(` - Status: ${completeRes.status}`);
+  console.log(` - Status after resume: ${resumeRes.status}`);
+  console.log(` - Final Status: ${completeRes.status}`);
   console.log(` - Correlation ID: ${completeRes.correlation_id}`);
   console.log(` - Side Effect Executed: ${completeRes.effect_executed}`);
 
@@ -193,6 +267,9 @@ export async function runScenario3(
   const passed =
     recoveredDialog.state === "WORKING" &&
     recoveredDialog.task_id === taskId &&
+    adapterResume.dialogId === dialogId &&
+    adapterResume.taskId === taskId &&
+    adapterResume.state === "INPUT_REQUIRED" &&
     completeRes.status === "COMPLETED" &&
     finalDiag.state === "COMPLETED";
 
@@ -201,11 +278,11 @@ export async function runScenario3(
   // Cleanup child process
   await stopProcess(serverProcess);
 
-  // Cleanup temp DB files
+  // Cleanup temp DB and adapter checkpoint files
   try {
-    if (fs.existsSync(dbPath)) fs.unlinkSync(dbPath);
-    if (fs.existsSync(`${dbPath}-wal`)) fs.unlinkSync(`${dbPath}-wal`);
-    if (fs.existsSync(`${dbPath}-shm`)) fs.unlinkSync(`${dbPath}-shm`);
+    for (const f of [dbPath, `${dbPath}-wal`, `${dbPath}-shm`, adapterStateFile]) {
+      if (fs.existsSync(f)) fs.unlinkSync(f);
+    }
   } catch {}
 
   return {
@@ -215,6 +292,6 @@ export async function runScenario3(
     originAdapter: "adapter-a-mcp",
     completingAdapter: "adapter-b-a2a",
     finalState: finalDiag.state,
-    details: `Task survived hard crash, recovered as WORKING, completed across adapters (A -> B)`
+    details: `Task survived both Adapter A and Engine crashes, recovered task_id, completed across adapters (A -> B)`
   };
 }

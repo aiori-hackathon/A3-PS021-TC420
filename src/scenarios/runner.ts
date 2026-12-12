@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { AddressInfo } from "node:net";
 import { createServer } from "../core/server.js";
 import { SCHEMA_VERSION, CONFIG } from "../core/config.js";
 import { runScenario1 } from "./scenario1.js";
@@ -23,8 +24,13 @@ async function main() {
   if (fs.existsSync(`${demoDb}-shm`)) fs.unlinkSync(`${demoDb}-shm`);
 
   const { app } = createServer(demoDb);
-  const server = app.listen(CONFIG.DEFAULT_PORT, CONFIG.DEFAULT_HOST);
-  console.log(`[DEMO_SERVER] Running on http://${CONFIG.DEFAULT_HOST}:${CONFIG.DEFAULT_PORT}`);
+  // Use DEMO_PORT or an ephemeral free port (0) so `npm run demo` works even when `npm start` is on 4200
+  const requestedPort = process.env.DEMO_PORT ? Number(process.env.DEMO_PORT) : 0;
+  const server = app.listen(requestedPort, CONFIG.DEFAULT_HOST);
+  await new Promise<void>((resolve) => server.once("listening", () => resolve()));
+  const actualPort = (server.address() as AddressInfo).port;
+  const demoBaseUrl = `http://${CONFIG.DEFAULT_HOST}:${actualPort}`;
+  console.log(`[DEMO_SERVER] Running on ${demoBaseUrl}`);
 
   const results: Array<{
     scenario: string;
@@ -35,7 +41,7 @@ async function main() {
 
   try {
     // Scenario 1
-    const res1 = await runScenario1();
+    const res1 = await runScenario1(demoBaseUrl);
     results.push({
       scenario: "Scenario 1",
       description: "Disconnect before ACK, retry",
@@ -44,7 +50,7 @@ async function main() {
     });
 
     // Scenario 2
-    const res2 = await runScenario2();
+    const res2 = await runScenario2(demoBaseUrl);
     results.push({
       scenario: "Scenario 2",
       description: "Disconnect after commit before response, retry",
@@ -56,13 +62,13 @@ async function main() {
     const res3 = await runScenario3(4203, "./scenario3_demo.db");
     results.push({
       scenario: "Scenario 3",
-      description: "Crash mid-WORKING + Cross-Adapter Recovery (A -> B)",
+      description: "Crash mid-WORKING + interoperability between our two mock adapters (A -> B)",
       status: res3.success ? "PASS" : "FAIL",
-      assertions: "Stable task_id preserved across crash, state recovered as WORKING, completed by Adapter B"
+      assertions: "Adapter & Engine restarted, task_id preserved, completed by Adapter B"
     });
 
     // Scenario 4
-    const res4 = await runScenario4();
+    const res4 = await runScenario4(demoBaseUrl);
     results.push({
       scenario: "Scenario 4",
       description: "Same request_id, different payload",
@@ -71,7 +77,7 @@ async function main() {
     });
 
     // Scenario 5
-    const res5 = await runScenario5();
+    const res5 = await runScenario5(demoBaseUrl);
     results.push({
       scenario: "Scenario 5",
       description: "Late message after COMPLETED (out-of-order)",
