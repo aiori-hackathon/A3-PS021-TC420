@@ -21,6 +21,7 @@ function getLocalBaseUrl(req: Request): string {
 export function createDashboardRouter(db: DatabaseInstance): Router {
   const router = Router();
   let duplicateRejections = 0;
+  let lastRejectedRequestId: string | null = null;
   let scenarioLock: Promise<void> = Promise.resolve();
 
   const withScenarioLock = async <T>(fn: () => Promise<T>): Promise<T> => {
@@ -88,11 +89,18 @@ export function createDashboardRouter(db: DatabaseInstance): Router {
     }
   });
 
-  // GET /api/requests - Returns all requests from SQLite
+  // GET /api/requests - Returns all requests from SQLite with per-request side_effects count
   router.get("/api/requests", (_req: Request, res: Response) => {
     try {
       const stmt = db.prepare(
-        "SELECT dialog_id, request_id, payload_hash, attempts, first_seen_at FROM requests ORDER BY first_seen_at DESC"
+        `SELECT r.dialog_id,
+                r.request_id,
+                r.payload_hash,
+                r.attempts,
+                r.first_seen_at,
+                (SELECT COUNT(*) FROM side_effects s WHERE s.dialog_id = r.dialog_id AND s.request_id = r.request_id) AS side_effects_count
+         FROM requests r
+         ORDER BY r.first_seen_at DESC`
       );
       const rows = stmt.all();
       res.json({ requests: rows });
@@ -117,13 +125,22 @@ export function createDashboardRouter(db: DatabaseInstance): Router {
       const duplicatesSuppressed = (supStmt.get() as { cnt: number })?.cnt || 0;
       const totalDuplicatesRejected = duplicatesSuppressed + duplicateRejections;
 
+      let resolvedLastRejected = lastRejectedRequestId;
+      if (!resolvedLastRejected && duplicatesSuppressed > 0) {
+        const lastDupRow = db
+          .prepare("SELECT request_id FROM requests WHERE attempts > 1 ORDER BY first_seen_at DESC LIMIT 1")
+          .get() as { request_id: string } | undefined;
+        resolvedLastRejected = lastDupRow?.request_id || null;
+      }
+
       res.json({
         count,
         effects: rows,
         duplicates_suppressed: duplicatesSuppressed,
         conflict_rejections: duplicateRejections,
         duplicate_rejected: totalDuplicatesRejected > 0,
-        duplicates_rejected_count: totalDuplicatesRejected
+        duplicates_rejected_count: totalDuplicatesRejected,
+        last_rejected_request_id: resolvedLastRejected
       });
     } catch (err: any) {
       res.status(500).json({ error: "DB_ERROR", message: err.message });
@@ -152,14 +169,16 @@ export function createDashboardRouter(db: DatabaseInstance): Router {
         });
       });
 
-      const hasRejection = output.logs.some(
-        (line) =>
-          line.includes("REQUEST_ID_CONFLICT") ||
-          line.includes("ENGINE_CONFLICT") ||
-          line.includes("ENGINE_IDEMPOTENCY")
-      );
-      if (hasRejection && n === "4") {
-        duplicateRejections += 1;
+      for (const line of output.logs) {
+        if (line.includes("[ENGINE_IDEMPOTENCY]") || line.includes("[ENGINE_CONFLICT]")) {
+          const reqMatch = line.match(/request='([^']+)'/);
+          if (reqMatch?.[1]) {
+            lastRejectedRequestId = reqMatch[1];
+          }
+          if (line.includes("[ENGINE_CONFLICT]")) {
+            duplicateRejections += 1;
+          }
+        }
       }
 
       res.json({
@@ -185,6 +204,7 @@ export function createDashboardRouter(db: DatabaseInstance): Router {
       db.exec("DELETE FROM side_effects; DELETE FROM requests; DELETE FROM dialogs;");
       faultInjector.reset();
       duplicateRejections = 0;
+      lastRejectedRequestId = null;
       res.json({ status: "ok", message: "Demo database cleared." });
     } catch (err: any) {
       res.status(500).json({ error: "RESET_ERROR", message: err.message });

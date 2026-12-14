@@ -528,6 +528,7 @@
       .dialogs-table td:nth-child(2)::before { content: "task_id: "; color: var(--muted); }
       .dialogs-table td:nth-child(3)::before { content: "state: "; color: var(--muted); }
       .requests-table td:nth-child(2)::before { content: "attempts: "; color: var(--muted); }
+      .requests-table td:nth-child(3)::before { content: "Side effects: "; color: var(--muted); }
     }
 
     .state-pill {
@@ -687,7 +688,7 @@
           </div>
         </div>
 
-        <!-- Panel 2: Requests (request_id, attempts) -->
+        <!-- Panel 2: Requests (request_id, attempts, side effects) -->
         <div class="panel">
           <div class="panel-header">
             <h2 id="requests-heading">Requests</h2>
@@ -695,15 +696,16 @@
           </div>
           <div tabindex="0" role="region" aria-labelledby="requests-heading" class="table-wrapper">
             <table class="requests-table">
-              <caption>Requests table showing request_id and attempts count.</caption>
+              <caption>Requests table showing request_id, attempts count, and side effects count.</caption>
               <thead>
                 <tr>
                   <th scope="col">request_id</th>
                   <th scope="col">attempts</th>
+                  <th scope="col">Side effects</th>
                 </tr>
               </thead>
               <tbody id="requestsBody">
-                <tr><td colspan="2" class="empty-row">No requests in SQLite yet.</td></tr>
+                <tr><td colspan="3" class="empty-row">No requests in SQLite yet.</td></tr>
               </tbody>
             </table>
           </div>
@@ -717,11 +719,11 @@
           </div>
           <div class="side-effects-body">
             <div class="side-effects-metric">
-              <span class="side-effects-label">Executed in SQLite</span>
+              <span class="side-effects-label">Total side effects (one per distinct request)</span>
               <span class="side-effects-number" id="sideEffectsCount">0</span>
             </div>
             <div class="dup-highlight" id="duplicateBanner" aria-live="polite">
-              No duplicate requests rejected yet.
+              Duplicate requests rejected: 0
             </div>
           </div>
         </div>
@@ -821,16 +823,18 @@
       document.getElementById('requestsCount').textContent = String(requests.length);
 
       if (requests.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="2" class="empty-row">No requests in SQLite yet.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="3" class="empty-row">No requests in SQLite yet.</td></tr>';
         return;
       }
 
       tbody.innerHTML = requests.map(r => {
         const attempts = r.attempts || 1;
+        const sideEffects = typeof r.side_effects_count === 'number' ? r.side_effects_count : 0;
         return `
           <tr>
             <th scope="row">${escapeHtml(r.request_id)}</th>
             <td><span class="attempts-pill ${attempts > 1 ? 'retried' : ''}">${attempts}</span></td>
+            <td><span class="attempts-pill">${sideEffects}</span></td>
           </tr>
         `;
       }).join('');
@@ -839,6 +843,7 @@
     function renderSideEffects(effectsData) {
       const count = typeof effectsData.count === 'number' ? effectsData.count : 0;
       const duplicatesRejected = effectsData.duplicates_rejected_count || 0;
+      const lastRejectedId = effectsData.last_rejected_request_id || '';
       const isRejected = Boolean(effectsData.duplicate_rejected) || duplicatesRejected > 0;
 
       document.getElementById('sideEffectsCount').textContent = String(count);
@@ -847,10 +852,10 @@
       const dupBanner = document.getElementById('duplicateBanner');
       if (isRejected) {
         dupBanner.classList.add('active');
-        dupBanner.textContent = `DUPLICATE REJECTED (${duplicatesRejected} suppressed / blocked) — 0 extra side effects executed!`;
+        dupBanner.textContent = `Duplicate requests rejected: ${duplicatesRejected} | Last rejected request_id: ${lastRejectedId || 'n/a'}`;
       } else {
         dupBanner.classList.remove('active');
-        dupBanner.textContent = 'No duplicate requests rejected yet.';
+        dupBanner.textContent = 'Duplicate requests rejected: 0';
       }
     }
 
