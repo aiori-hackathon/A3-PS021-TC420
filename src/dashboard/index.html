@@ -13,11 +13,11 @@
       --text: #f8fafc;
       --muted: #94a3b8;
       --sky: #38bdf8;
-      --sky-strong: #0284c7;
       --green: #10b981;
       --amber: #f59e0b;
       --red: #ef4444;
       --purple: #a78bfa;
+      --orange: #fb923c;
       --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
@@ -43,7 +43,7 @@
     }
 
     .app-shell {
-      max-width: 1680px;
+      max-width: 1720px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
@@ -173,6 +173,21 @@
       background: rgba(239, 68, 68, 0.3);
     }
 
+    .btn-raw {
+      min-block-size: 34px;
+      padding: 4px 12px;
+      font-size: 0.875rem;
+      background: var(--panel);
+      color: var(--muted);
+      border-color: var(--border);
+    }
+
+    .btn-raw[aria-pressed="true"] {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--sky);
+      color: #e0f2fe;
+    }
+
     .alert-banner {
       display: none;
       background: rgba(239, 68, 68, 0.16);
@@ -187,12 +202,12 @@
     /* 3-Column Projector Layout: Left (Scenarios) | Center (Live Log) | Right (3 DB Panels) */
     .grid-layout {
       display: grid;
-      grid-template-columns: minmax(300px, 0.95fr) minmax(380px, 1.45fr) minmax(380px, 1.25fr);
+      grid-template-columns: minmax(290px, 0.9fr) minmax(420px, 1.45fr) minmax(430px, 1.35fr);
       gap: 18px;
       align-items: start;
     }
 
-    @media (max-width: 1180px) {
+    @media (max-width: 1220px) {
       .grid-layout {
         grid-template-columns: 1fr;
       }
@@ -212,30 +227,48 @@
     }
 
     .panel-header {
-      padding: 13px 18px;
+      padding: 12px 16px;
       background: var(--panel-alt);
       border-bottom: 1px solid var(--border);
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
     }
 
     .panel-header h2 {
-      font-size: 1.15rem;
+      font-size: 1.125rem;
       font-weight: 800;
       color: #fff;
     }
 
+    .header-chips {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .count-chip {
       font-family: var(--font-mono);
-      font-size: 0.9rem;
+      font-size: 0.875rem;
       font-weight: 700;
       padding: 3px 10px;
       border-radius: 6px;
       background: rgba(56, 189, 248, 0.14);
       color: var(--sky);
       border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .db-chip {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(167, 139, 250, 0.14);
+      color: #ddd6fe;
+      border: 1px solid rgba(167, 139, 250, 0.35);
     }
 
     /* Left: Scenario Buttons */
@@ -321,59 +354,69 @@
     .log-panel {
       display: flex;
       flex-direction: column;
-      min-block-size: 640px;
-      max-block-size: 78vh;
+      min-block-size: 660px;
+      max-block-size: 80vh;
     }
 
     .log-body {
-      padding: 16px;
+      padding: 14px;
       overflow-y: auto;
+      overflow-x: auto;
       flex: 1;
       background: #070b14;
       font-family: var(--font-mono);
-      font-size: 0.95rem;
-      line-height: 1.6;
+      font-size: 0.9375rem;
+      line-height: 1.55;
       display: flex;
       flex-direction: column;
       gap: 6px;
     }
 
     .log-line {
-      padding: 4px 8px;
+      padding: 5px 8px;
       border-radius: 5px;
-      word-break: break-word;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
       border-left: 3px solid transparent;
+      word-break: break-word;
     }
 
-    .log-line.ok {
-      color: #6ee7b7;
-      border-left-color: var(--green);
-      background: rgba(16, 185, 129, 0.08);
+    .log-line.collapsed-json .log-msg {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .log-line.fault {
-      color: #fcd34d;
-      border-left-color: var(--amber);
-      background: rgba(245, 158, 11, 0.09);
+    .log-msg {
+      min-width: 0;
+      flex: 1;
     }
 
-    .log-line.dedup {
-      color: #7dd3fc;
-      border-left-color: var(--sky);
-      background: rgba(56, 189, 248, 0.09);
+    .log-tag {
+      flex: none;
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 4px;
+      letter-spacing: 0.04em;
     }
 
-    .log-line.err {
-      color: #fca5a5;
-      border-left-color: var(--red);
-      background: rgba(239, 68, 68, 0.1);
-    }
+    .tag-FAULT     { background: rgba(251, 146, 60, 0.22); color: #fdba74; border: 1px solid rgba(251, 146, 60, 0.55); }
+    .tag-RETRY     { background: rgba(56, 189, 248, 0.2);  color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.5); }
+    .tag-DUPLICATE { background: rgba(245, 158, 11, 0.22); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.55); }
+    .tag-CONFLICT  { background: rgba(239, 68, 68, 0.22);  color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.55); }
+    .tag-ILLEGAL   { background: rgba(244, 63, 94, 0.24);  color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.55); }
+    .tag-COMMIT    { background: rgba(16, 185, 129, 0.2);  color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.5); }
+    .tag-RESTART   { background: rgba(167, 139, 250, 0.22);color: #ddd6fe; border: 1px solid rgba(167, 139, 250, 0.55); }
 
-    .log-line.crash {
-      color: #ddd6fe;
-      border-left-color: var(--purple);
-      background: rgba(167, 139, 250, 0.1);
-    }
+    .log-line.row-COMMIT    { color: #a7f3d0; border-left-color: var(--green);  background: rgba(16, 185, 129, 0.07); }
+    .log-line.row-FAULT     { color: #fed7aa; border-left-color: var(--orange); background: rgba(251, 146, 60, 0.08); }
+    .log-line.row-RETRY     { color: #bae6fd; border-left-color: var(--sky);    background: rgba(56, 189, 248, 0.07); }
+    .log-line.row-DUPLICATE { color: #fde68a; border-left-color: var(--amber);  background: rgba(245, 158, 11, 0.09); }
+    .log-line.row-CONFLICT,
+    .log-line.row-ILLEGAL   { color: #fecaca; border-left-color: var(--red);    background: rgba(239, 68, 68, 0.1); }
+    .log-line.row-RESTART   { color: #ddd6fe; border-left-color: var(--purple); background: rgba(167, 139, 250, 0.1); }
 
     .log-empty {
       color: var(--muted);
@@ -385,7 +428,7 @@
 
     /* Right: 3 Panels (Dialogs, Requests, Side Effects) */
     .side-effects-body {
-      padding: 18px;
+      padding: 16px 18px;
       display: flex;
       flex-direction: column;
       gap: 14px;
@@ -395,44 +438,99 @@
       display: flex;
       align-items: baseline;
       justify-content: space-between;
-      gap: 16px;
+      gap: 14px;
     }
 
     .side-effects-number {
       font-family: var(--font-mono);
-      font-size: 2.75rem;
+      font-size: 2.6rem;
       font-weight: 800;
       line-height: 1;
       color: #fff;
     }
 
     .side-effects-label {
-      font-size: 1rem;
-      color: var(--muted);
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: #cbd5e1;
     }
 
-    .dup-highlight {
-      padding: 12px 16px;
+    .rejected-box {
+      padding: 12px 14px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--panel-alt);
-      color: var(--muted);
-      font-size: 0.98rem;
-      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
 
-    .dup-highlight.active {
-      background: rgba(245, 158, 11, 0.2);
+    .rejected-box.active {
+      background: rgba(245, 158, 11, 0.16);
       border: 2px solid var(--amber);
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.2);
+    }
+
+    .rejected-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .rejected-title {
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .rejected-box.active .rejected-title {
       color: #fde68a;
-      box-shadow: 0 0 18px rgba(245, 158, 11, 0.22);
+    }
+
+    .rejected-last {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: #fde68a;
+    }
+
+    .rejected-counters {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .rej-item {
+      background: rgba(9, 14, 26, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      text-align: center;
+    }
+
+    .rej-item-label {
+      display: block;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .rej-item-val {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #fff;
     }
 
     /* Responsive Accessible Tables */
     .table-wrapper {
       overflow: auto;
       max-inline-size: 100%;
-      max-block-size: 245px;
+      max-block-size: 255px;
       container-type: inline-size;
     }
 
@@ -440,7 +538,7 @@
       width: 100%;
       border-collapse: separate;
       border-spacing: 0;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       text-align: left;
     }
 
@@ -463,35 +561,56 @@
       background: #0d1424;
       color: var(--muted);
       font-weight: 700;
-      padding: 10px 14px;
+      padding: 10px 12px;
       border-bottom: 1px solid var(--border);
-      font-size: 0.85rem;
+      font-size: 0.8rem;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       white-space: nowrap;
     }
 
-    tbody th[scope="row"] {
+    tbody th[scope="row"], td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono);
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    /* Dialogs table: fixed layout so STATE column never truncates; smaller font for ID columns */
+    .dialogs-table {
+      table-layout: fixed;
+      width: 100%;
+    }
+
+    .dialogs-table th[scope="col"]:nth-child(1),
+    .dialogs-table th[scope="col"]:nth-child(2) {
+      width: auto;
+    }
+
+    .dialogs-table th[scope="col"]:nth-child(3),
+    .dialogs-table td:nth-child(3) {
+      width: 146px;
+      white-space: nowrap;
+      overflow: visible;
+    }
+
+    .dialogs-table tbody th[scope="row"],
+    .dialogs-table td:nth-child(2) {
+      font-size: 0.76rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Requests table */
+    .requests-table tbody th[scope="row"] {
       position: sticky;
       inset-inline-start: 0;
       z-index: 1;
       background: var(--panel);
-      padding: 10px 14px;
-      border-bottom: 1px solid var(--border);
-      font-family: var(--font-mono);
-      font-size: 0.9rem;
+      font-size: 0.86rem;
       font-weight: 700;
-      color: #fff;
-      white-space: nowrap;
-    }
-
-    td {
-      padding: 10px 14px;
-      border-bottom: 1px solid var(--border);
-      font-family: var(--font-mono);
-      font-size: 0.9rem;
-      color: var(--text);
-      white-space: nowrap;
     }
 
     tr:last-child th,
@@ -499,7 +618,7 @@
       border-bottom: none;
     }
 
-    @container (width < 360px) {
+    @container (width < 340px) {
       .table-wrapper table,
       .table-wrapper thead,
       .table-wrapper tbody,
@@ -507,6 +626,7 @@
       .table-wrapper th,
       .table-wrapper td {
         display: block;
+        width: auto !important;
       }
 
       .table-wrapper thead {
@@ -533,17 +653,19 @@
 
     .state-pill {
       display: inline-block;
-      padding: 3px 9px;
+      padding: 3px 8px;
       border-radius: 6px;
-      font-size: 0.85rem;
+      font-size: 0.78rem;
       font-weight: 800;
       background: #1e293b;
       color: #e2e8f0;
+      white-space: nowrap;
     }
 
     .state-SUBMITTED { background: #78350f; color: #fde68a; }
     .state-ACKED { background: #1e3a8a; color: #bfdbfe; }
     .state-WORKING { background: #4c1d95; color: #ddd6fe; }
+    .state-INPUT_REQUIRED { background: #7c2d12; color: #fed7aa; }
     .state-COMPLETED { background: #064e3b; color: #6ee7b7; }
     .state-FAILED { background: #881337; color: #fecdd3; }
     .state-CANCELED { background: #475569; color: #e2e8f0; }
@@ -628,7 +750,7 @@
                 <span class="scenario-name">Scenario 3</span>
                 <span class="badge" id="badge-3">READY</span>
               </span>
-              <span class="scenario-sub">Kill &amp; restart real engine process + A &rarr; B recovery (displayed in log)</span>
+              <span class="scenario-sub">Kill &amp; restart Adapter + Engine + A &rarr; B recovery</span>
             </button>
 
             <button type="button" class="scenario-btn" data-scenario="4" id="btn-scen-4">
@@ -655,7 +777,10 @@
         <div class="panel log-panel">
           <div class="panel-header">
             <h2 id="log-heading">Live Step Log</h2>
-            <span class="count-chip" id="logTitleBadge">Idle</span>
+            <div class="header-chips">
+              <button type="button" class="btn-raw" id="toggleRawBtn" aria-pressed="false">Show raw</button>
+              <span class="count-chip" id="logTitleBadge">Idle</span>
+            </div>
           </div>
           <div class="log-body" id="liveStepLog" aria-live="polite">
             <div class="log-empty">Click any scenario on the left to execute it and view step-by-step logs here.</div>
@@ -669,7 +794,10 @@
         <div class="panel">
           <div class="panel-header">
             <h2 id="dialogs-heading">Dialogs</h2>
-            <span class="count-chip" id="dialogsCount">0</span>
+            <div class="header-chips">
+              <span class="db-chip" id="dbSourceBadge">Engine DB</span>
+              <span class="count-chip" id="dialogsCount">0</span>
+            </div>
           </div>
           <div tabindex="0" role="region" aria-labelledby="dialogs-heading" class="table-wrapper">
             <table class="dialogs-table">
@@ -688,7 +816,7 @@
           </div>
         </div>
 
-        <!-- Panel 2: Requests (request_id, attempts, side effects) -->
+        <!-- Panel 2: Requests (request_id, attempts, Side effects) -->
         <div class="panel">
           <div class="panel-header">
             <h2 id="requests-heading">Requests</h2>
@@ -711,7 +839,7 @@
           </div>
         </div>
 
-        <!-- Panel 3: Side effects (count + highlight when duplicate rejected) -->
+        <!-- Panel 3: Side effects + REJECTED banner -->
         <div class="panel">
           <div class="panel-header">
             <h2 id="effects-heading">Side Effects</h2>
@@ -722,8 +850,25 @@
               <span class="side-effects-label">Total side effects (one per distinct request)</span>
               <span class="side-effects-number" id="sideEffectsCount">0</span>
             </div>
-            <div class="dup-highlight" id="duplicateBanner" aria-live="polite">
-              Duplicate requests rejected: 0
+            <div class="rejected-box" id="rejectedBanner" aria-live="polite">
+              <div class="rejected-header">
+                <span class="rejected-title">REJECTED</span>
+                <span class="rejected-last" id="rejectedLastId"></span>
+              </div>
+              <div class="rejected-counters">
+                <div class="rej-item">
+                  <span class="rej-item-label">Duplicates</span>
+                  <span class="rej-item-val" id="rejDuplicates">0</span>
+                </div>
+                <div class="rej-item">
+                  <span class="rej-item-label">Conflicts</span>
+                  <span class="rej-item-val" id="rejConflicts">0</span>
+                </div>
+                <div class="rej-item">
+                  <span class="rej-item-label">Illegal</span>
+                  <span class="rej-item-val" id="rejIllegal">0</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -737,6 +882,8 @@
       : 'http://127.0.0.1:4200';
 
     let pollingBusy = false;
+    let showRaw = false;
+    let currentRawLogs = [];
 
     function escapeHtml(value) {
       if (value === null || value === undefined) return '';
@@ -784,6 +931,9 @@
         const requestsData = await requestsRes.json();
         const effectsData = await effectsRes.json();
 
+        document.getElementById('dbSourceBadge').textContent =
+          dialogsData.active_scenario === 3 ? 'Scenario 3 DB' : 'Engine DB';
+
         renderDialogs(dialogsData.dialogs || []);
         renderRequests(requestsData.requests || []);
         renderSideEffects(effectsData);
@@ -811,8 +961,8 @@
 
       tbody.innerHTML = dialogs.map(d => `
         <tr>
-          <th scope="row">${escapeHtml(d.dialog_id)}</th>
-          <td>${escapeHtml(d.task_id)}</td>
+          <th scope="row" title="${escapeHtml(d.dialog_id)}">${escapeHtml(d.dialog_id)}</th>
+          <td title="${escapeHtml(d.task_id)}">${escapeHtml(d.task_id)}</td>
           <td><span class="state-pill state-${escapeHtml(d.state)}">${escapeHtml(d.state)}</span></td>
         </tr>
       `).join('');
@@ -842,44 +992,117 @@
 
     function renderSideEffects(effectsData) {
       const count = typeof effectsData.count === 'number' ? effectsData.count : 0;
-      const duplicatesRejected = effectsData.duplicates_rejected_count || 0;
-      const lastRejectedId = effectsData.last_rejected_request_id || '';
-      const isRejected = Boolean(effectsData.duplicate_rejected) || duplicatesRejected > 0;
+      const rej = effectsData.rejections || {};
+      const duplicates = rej.duplicates || 0;
+      const conflicts = rej.conflicts || 0;
+      const illegal = rej.illegal_transitions || 0;
+      const total = rej.total || (duplicates + conflicts + illegal);
+      const lastId = rej.last_rejected_request_id || effectsData.last_rejected_request_id || '';
 
       document.getElementById('sideEffectsCount').textContent = String(count);
       document.getElementById('effectsBadge').textContent = `Count: ${count}`;
 
-      const dupBanner = document.getElementById('duplicateBanner');
-      if (isRejected) {
-        dupBanner.classList.add('active');
-        dupBanner.textContent = `Duplicate requests rejected: ${duplicatesRejected} | Last rejected request_id: ${lastRejectedId || 'n/a'}`;
+      document.getElementById('rejDuplicates').textContent = String(duplicates);
+      document.getElementById('rejConflicts').textContent = String(conflicts);
+      document.getElementById('rejIllegal').textContent = String(illegal);
+
+      const banner = document.getElementById('rejectedBanner');
+      const lastEl = document.getElementById('rejectedLastId');
+      if (total > 0) {
+        banner.classList.add('active');
+        lastEl.textContent = lastId ? `Last: ${lastId}` : '';
       } else {
-        dupBanner.classList.remove('active');
-        dupBanner.textContent = 'Duplicate requests rejected: 0';
+        banner.classList.remove('active');
+        lastEl.textContent = '';
       }
     }
 
-    function classifyLogLine(line) {
-      if (line.includes('ENGINE_IDEMPOTENCY') || line.includes('Duplicate request detected')) return 'dedup';
-      if (line.includes('REQUEST_ID_CONFLICT') || line.includes('ILLEGAL_TRANSITION') || line.includes('ENGINE_REJECT') || line.includes('ENGINE_CONFLICT') || line.includes('[ERROR]')) return 'err';
-      if (line.includes('FAULT_INJECTOR') || line.includes('ENGINE_FAULT') || line.includes('Forcibly destroying')) return 'fault';
-      if (line.includes('HARD PROCESS CRASH') || line.includes('Restarting Engine Process') || line.includes('State recovered')) return 'crash';
-      if (line.includes('ENGINE_TRANSITION') || line.includes('PASSED')) return 'ok';
-      return '';
+    function collapseJsonDumps(lines) {
+      const result = [];
+      let i = 0;
+      while (i < lines.length) {
+        const line = lines[i];
+        const trimmed = line.trimEnd();
+        if (trimmed.endsWith('{')) {
+          let depth = 0;
+          const block = [];
+          while (i < lines.length) {
+            const cur = lines[i];
+            block.push(cur.trim());
+            for (const ch of cur) {
+              if (ch === '{') depth += 1;
+              else if (ch === '}') depth -= 1;
+            }
+            i += 1;
+            if (depth <= 0) break;
+          }
+          result.push({ text: block.join(' ').replace(/\s+/g, ' '), collapsed: true });
+        } else {
+          result.push({ text: line, collapsed: false });
+          i += 1;
+        }
+      }
+      return result;
+    }
+
+    function detectTag(line) {
+      if (line.includes('[ENGINE_CONFLICT]') || line.includes('REQUEST_ID_CONFLICT')) return 'CONFLICT';
+      if (line.includes('[ENGINE_REJECT]') || line.includes('ILLEGAL_TRANSITION')) return 'ILLEGAL';
+      if (line.includes('[ENGINE_IDEMPOTENCY]') || line.includes('Duplicate request detected') || line.includes('is_duplicate: true')) return 'DUPLICATE';
+      if (
+        line.includes('Restarting Engine Process') ||
+        line.includes('Engine Process #2 restarted') ||
+        line.includes('Restarting Adapter A Process') ||
+        line.includes('[ADAPTER_A_PROCESS] Restarted') ||
+        line.includes('Engine state recovered')
+      ) return 'RESTART';
+      if (
+        line.includes('[FAULT_INJECTOR]') ||
+        line.includes('[ENGINE_FAULT]') ||
+        line.includes('Forcibly destroying socket') ||
+        line.includes('HARD PROCESS CRASH') ||
+        line.includes('Observed expected transport drop')
+      ) return 'FAULT';
+      if (line.includes('Retrying')) return 'RETRY';
+      if (line.includes('[ENGINE_TRANSITION] Committed:')) return 'COMMIT';
+      return null;
     }
 
     function renderLogs(logs) {
+      currentRawLogs = logs || [];
       const container = document.getElementById('liveStepLog');
-      if (!logs || logs.length === 0) {
+
+      if (currentRawLogs.length === 0) {
         container.innerHTML = '<div class="log-empty">No log lines recorded.</div>';
         return;
       }
-      container.innerHTML = logs.map(line => {
-        const cls = classifyLogLine(line);
-        return `<div class="log-line ${cls}">${escapeHtml(line)}</div>`;
-      }).join('');
+
+      if (showRaw) {
+        container.innerHTML = currentRawLogs
+          .map(line => `<div class="log-line"><span class="log-msg">${escapeHtml(line)}</span></div>`)
+          .join('');
+      } else {
+        const items = collapseJsonDumps(currentRawLogs);
+        container.innerHTML = items.map(item => {
+          const tag = detectTag(item.text);
+          const tagHtml = tag ? `<span class="log-tag tag-${tag}">${tag}</span>` : '';
+          const rowClass = tag ? `row-${tag}` : '';
+          const jsonClass = item.collapsed ? 'collapsed-json' : '';
+          return `<div class="log-line ${rowClass} ${jsonClass}" title="${escapeHtml(item.text)}">${tagHtml}<span class="log-msg">${escapeHtml(item.text)}</span></div>`;
+        }).join('');
+      }
       container.scrollTop = container.scrollHeight;
     }
+
+    document.getElementById('toggleRawBtn').addEventListener('click', () => {
+      showRaw = !showRaw;
+      const btn = document.getElementById('toggleRawBtn');
+      btn.setAttribute('aria-pressed', String(showRaw));
+      btn.textContent = showRaw ? 'Hide raw' : 'Show raw';
+      if (currentRawLogs.length > 0) {
+        renderLogs(currentRawLogs);
+      }
+    });
 
     async function runScenario(n) {
       const btn = document.getElementById(`btn-scen-${n}`);
@@ -933,6 +1156,7 @@
           document.getElementById(`btn-scen-${n}`).classList.remove('is-active');
         });
         document.getElementById('logTitleBadge').textContent = 'Reset';
+        currentRawLogs = [];
         document.getElementById('liveStepLog').innerHTML =
           '<div class="log-empty">Database cleared. Click any scenario on the left to begin.</div>';
         await pollDatabase();
